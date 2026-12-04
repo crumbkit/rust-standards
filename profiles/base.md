@@ -42,9 +42,10 @@ Every project follows these rules.
 | BASE-23 | Every dependency entry in every `Cargo.toml` that states a version or a git source has a comment line above it that says why the project needs it. An entry such as `foo.workspace = true` needs no comment, because the workspace entry has one. | drift |
 | BASE-24 | Hold every secret in a `secrecy` type, such as `SecretString`, whose `Debug` prints a placeholder. Call `expose_secret` only in the files that the map's BASE-24 binding lists. | drift |
 | BASE-25 | The pull-request lane runs the steps in [README.md](../README.md#pull-request-lane) within a time budget that the map's `lanes` decision states. A check that does not fit the budget, such as fuzzing, long property tests, benchmarks or a platform matrix, runs in another lane that the decision also records. | drift for the decision, review for its content |
-| BASE-26 | Pin every build input. `rust-toolchain.toml` names an exact Rust version, such as `1.97.1`. `Cargo.lock` is committed, and CI passes `--locked` to every Cargo command that resolves dependencies. CI installs each tool at a stated version, and pins each GitHub Action to a commit. Every package uses edition 2024. Dependabot or Renovate opens a pull request each week that moves these pins. | drift for the toolchain file, the lockfile and the edition; review for the rest |
+| BASE-26 | Pin every build input other than the language version, which BASE-58 pins. `Cargo.lock` is committed, and CI passes `--locked` to every Cargo command that resolves dependencies. CI installs each tool at a stated version, and pins each GitHub Action to a commit. Every package uses edition 2024. Dependabot or Renovate opens a pull request each week that moves these pins. | drift for the lockfile and the edition; review for the rest |
 | BASE-27 | `[profile.release]` in the root manifest sets `overflow-checks = true` and leaves `panic` at `unwind`. A project that ships a binary records its `lto`, `codegen-units` and `strip` settings in the map's `release-profile` decision. | drift for `overflow-checks`, review for the rest |
 | BASE-54 | Every property test runs with one fixed seed and without proptest's failure persistence files. The `[env]` table in `.cargo/config.toml` sets `PROPTEST_RNG_SEED` and `PROPTEST_DISABLE_FAILURE_PERSISTENCE`, and `cargo test` and `cargo nextest` pass both to every test. A fix for a failing case that a property test found adds a unit test that holds the failing input. | drift |
+| BASE-58 | Pin the language version. `rust-toolchain.toml` names an exact Rust release, such as `1.97.1`, and CI builds with the release it names. Dependabot or Renovate opens a pull request each week that moves the pin. | drift for the file, review for CI |
 
 ## test
 
@@ -121,8 +122,10 @@ Every project follows these rules.
   or an agent to read whole.
 - BASE-22: A test-only constructor under `#[cfg(test)]` is a second way to
   build a type, which BASE-42 forbids.
-- BASE-26: An unpinned toolchain or tool changes the build when a new version
-  is released, and a pull request then fails for a change it did not make.
+- BASE-26 and BASE-58: An unpinned toolchain or tool changes the build when
+  a new version is released, and a pull request then fails for a change it
+  did not make. The language version is a rule of its own, so a report shows
+  its result apart from the result of the other pins.
 - BASE-27: Without overflow checks a release build wraps silently while the
   debug build that tests use panics, so the two behave differently.
   `panic = "abort"` would skip destructors and stop other requests from

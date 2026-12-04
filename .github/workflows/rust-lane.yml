@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       # rustup installs the version and components that rust-toolchain.toml
-      # names (BASE-26).
+      # names (BASE-58).
       - run: rustup toolchain install
       # install-action runs before rust-cache, so the cache leaves out the
       # tool binaries that install-action downloads on every run.

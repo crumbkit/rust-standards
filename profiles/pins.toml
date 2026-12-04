@@ -1,0 +1,10 @@
+# Where a project that adopts this standard pins its language version, as
+# BASE-58 states it. trew's write-index copies this file into the index it
+# writes, and trew judges each pin against the project's files. bin/pins
+# checks the file and describes its keys and how each pin reads the release.
+
+[[pin]]
+rule = "BASE-58"
+file = "rust-toolchain.toml"
+key = "toolchain.channel"
+release = "x.y.z"

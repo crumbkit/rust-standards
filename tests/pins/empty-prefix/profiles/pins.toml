@@ -1,0 +1,5 @@
+[[pin]]
+rule = "BASE-1"
+file = "Manifest"
+prefix = ""
+release = "x.y"

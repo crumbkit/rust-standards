@@ -13,10 +13,10 @@ The rules are a draft. Nothing here is versioned or tagged yet.
 README.md                      what the standards are, this index and the profiles
 docs/
 ├── lanes.md                   the pull-request lane, and the scheduled and release checks
-└── rules.md                   check tiers, concern groups, where a rule applies, versions
+└── rules.md                   check tiers, concern groups, version pins, where a rule applies, versions
 .github/workflows/
 ├── rust-lane.yml              the shared pull-request lane that every project calls
-└── self-test.yml              runs rust-lane.yml on tests/fixture and checks each rule's group
+└── self-test.yml              runs rust-lane.yml on tests/fixture, checks each rule's group and runs tests/pins.sh
 AGENTS.md                      rules for editing this repository
 adoption.md                    the rust-standards.toml format
 profiles/
@@ -25,7 +25,10 @@ profiles/
 ├── library.md                 LIB-*   crates that other crates depend on
 ├── service.md                 SVC-*   network services
 ├── child-process.md           PROC-*  projects that start other programs
-└── durable-state.md           DUR-*   files that must survive a crash or an upgrade
+├── durable-state.md           DUR-*   files that must survive a crash or an upgrade
+└── pins.toml                  where a project pins its language version (BASE-58), which trew reads
+bin/
+└── pins                       checks profiles/pins.toml, and judges its pins against a project with --project
 baseline/
 ├── lints/base.toml            [workspace.lints] for every project
 ├── lints/library.toml         lints that the library profile adds
@@ -40,7 +43,11 @@ templates/
 examples/
 └── notekeeper.toml            a worked adoption map for a small CLI
 tests/
-└── fixture/                   a crate that meets the baseline, for the self-test
+├── fixture/                   a crate that meets the baseline, for the self-test
+├── own-pins/                  projects that this repository's pins are judged against
+├── pins/                      pins.toml fixtures for tests/pins.sh
+├── pins.sh                    tests bin/pins and checks profiles/pins.toml
+└── pins.expected              the pins this repository's pins.toml names
 ```
 
 ## Profiles

@@ -1,0 +1,5 @@
+[[pin]]
+rule = "BASE-1"
+file = "/etc/.version"
+line = "first"
+release = "x.y.z"

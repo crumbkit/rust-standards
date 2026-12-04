@@ -42,6 +42,14 @@ column has no Group column, or when a row's group is empty or not in the
 list. To use a new group, add it to crumbkit/standards first, then move the
 job's `STANDARDS_COMMIT`.
 
+## Version pins
+
+[profiles/pins.toml](../profiles/pins.toml) says where a project pins its
+language version, as BASE-58 states it: the file, the place in the file and
+the release's shape. trew copies it into each index and judges each pin
+against the project's files. `bin/pins` describes the keys, and the `pins`
+job in self-test.yml runs its tests.
+
 ## Where a rule applies
 
 Each `review` rule lists, in its "Where it applies" column, glob patterns

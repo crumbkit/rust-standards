@@ -1,0 +1,6 @@
+[[pin]]
+rule = "BASE-1"
+file = "toolchain.toml"
+key = "toolchain.channel"
+line = "first"
+release = "x.y.z"

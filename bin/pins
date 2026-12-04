@@ -1,0 +1,284 @@
+#!/usr/bin/env python3
+"""Usage: pins [--project <project-dir>] [<standard-dir>]
+
+Checks <standard-dir>/profiles/pins.toml, which declares where a project
+that adopts this standard pins its language version. trew's write-index
+copies the file into the index it writes, and trew judges each pin against
+the project's files. The standard directory defaults to the repository that
+holds this script.
+
+The file holds only [[pin]] entries. Each pin has these keys and no others:
+
+  rule     the ID of a rule in a profiles/*.md table whose Group column
+           names language-version
+  file     the file, relative to the folder of the project's adoption map,
+           as /-separated names; no name is empty, `.` or `..`, and the
+           path holds no backslash and does not start with a drive letter
+  key      a dotted TOML key path in the file, such as toolchain.channel
+  line     "first", the file's first line
+  prefix   text that starts the line, such as "// swift-tools-version:"
+  release  the release's shape: x.y.z, x.y or x.y[.z], each letter a run of
+           ASCII digits, optionally led by letters in brackets that may or
+           may not be present, such as [v]x.y.z
+
+A pin names its place with key alone, line alone, prefix alone, or line
+and prefix together. No two pins name the same rule and file. A rule with
+several pins passes only when all of them hold.
+
+How a pin reads the release from the file, as trew judges it:
+
+  - The file is read as UTF-8 and split into lines at \\n. Each line loses
+    its \\r characters. Whitespace means space, tab, vertical tab and form
+    feed.
+  - key: the value at the key path is a string, and the whole string is
+    the release, with nothing before or after it.
+  - line: the release starts the first line, and only whitespace follows
+    it.
+  - prefix: the line starts with the prefix, in which each run of
+    whitespace matches any run of whitespace, including none. Any run of
+    whitespace after the prefix is skipped, the release follows, and any
+    text may follow the release. With line = "first" only the first line
+    counts; otherwise the first line that starts with the prefix counts.
+
+Without --project, prints "<rule> <file>" for each pin and exits 0 when the
+file holds. Exits 1 when the file does not parse, has no pin, or a pin
+breaks a rule above, naming the pin and the problem. Exits 2 when the file
+or a profile cannot be read.
+
+With --project, checks the file the same way and then judges each pin
+against <project-dir>, printing "<rule> <file> pass" or "<rule> <file>
+fail" for each pin, with the reason for a failure on standard error. It
+exits 1 when a pin fails.
+"""
+
+import glob
+import os
+import re
+import sys
+import tomllib
+
+PLACES = ("key", "line", "prefix")
+KEYS = {"rule", "file", "release", *PLACES}
+GROUP = "language-version"
+RELEASE = re.compile(r"(?:\[([A-Za-z]+)\])?(x\.y\.z|x\.y|x\.y\[\.z\])")
+SHAPES = {
+    "x.y.z": r"[0-9]+\.[0-9]+\.[0-9]+",
+    "x.y": r"[0-9]+\.[0-9]+",
+    "x.y[.z]": r"[0-9]+\.[0-9]+(?:\.[0-9]+)?",
+}
+KEY_PATH = re.compile(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*")
+SPACE = "[ \t\v\f]*"
+
+
+class Unreadable(Exception):
+    """A file that cannot be read, with the message to print."""
+
+
+def cells(line):
+    """Splits a Markdown table line into its trimmed cells."""
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def column(row, name):
+    """The index of the header cell, or -1."""
+    return row.index(name) if name in row else -1
+
+
+def rule_groups(standard):
+    """Maps the ID of every row of a profile table with an ID column to the
+    row's Group cell without its backticks, or to None with no Group column.
+
+    This reads a table as rows of cells split on `|`, which is enough for
+    the ID and Group columns because neither holds a `|`. crumbkit/standards'
+    bin/rule-groups checks the tables themselves.
+    """
+    groups = {}
+    paths = sorted(glob.glob(os.path.join(standard, "profiles", "*.md")))
+    if not paths:
+        raise Unreadable(f"cannot read {standard}/profiles/*.md: there is none")
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8") as profile:
+                lines = profile.readlines()
+        except (OSError, UnicodeDecodeError) as error:
+            raise Unreadable(f"cannot read the profile {path}: {error}") from error
+        header = None
+        separator = False
+        for line in lines:
+            if not line.lstrip().startswith("|"):
+                header = None
+                continue
+            row = cells(line)
+            if header is None:
+                header = (column(row, "ID"), column(row, "Group"))
+                separator = True
+                continue
+            if separator:
+                separator = False
+                continue
+            id_column, group_column = header
+            if 0 <= id_column < len(row):
+                group = row[group_column] if 0 <= group_column < len(row) else None
+                groups[row[id_column]] = group.strip("`").strip() if group else None
+    return groups
+
+
+def plain_file(path):
+    """Says whether the path is relative, /-separated and plain."""
+    return (
+        "\\" not in path
+        and not re.match(r"[A-Za-z]:", path)
+        and all(name not in ("", ".", "..") for name in path.split("/"))
+    )
+
+
+def problems(pin, groups):
+    """Yields each way the pin breaks the format."""
+    for key in sorted(set(pin) - KEYS):
+        yield f"has the key {key}, which a pin does not take"
+    for key in ("rule", "file", "release"):
+        if not isinstance(pin.get(key), str) or not pin[key]:
+            yield f"lacks {key} as a non-empty string"
+    rule = pin.get("rule")
+    if isinstance(rule, str) and rule:
+        if rule not in groups:
+            yield f"names the rule {rule}, which no profile table lists"
+        elif groups[rule] != GROUP:
+            yield f"names the rule {rule}, which is not in the {GROUP} group"
+    path = pin.get("file")
+    if isinstance(path, str) and path and not plain_file(path):
+        yield f"names the file {path}, which is not a plain relative path"
+    if not any(place in pin for place in PLACES):
+        yield "names no place: give key, line, prefix, or line and prefix"
+    if "key" in pin and ("line" in pin or "prefix" in pin):
+        yield "names key with another place; key takes neither line nor prefix"
+    if "key" in pin and not (
+        isinstance(pin["key"], str) and KEY_PATH.fullmatch(pin["key"])
+    ):
+        yield f"has the key path {pin['key']!r}, which is not dotted bare keys"
+    if "line" in pin and pin["line"] != "first":
+        yield f'has line = "{pin["line"]}", and the only line is "first"'
+    if "prefix" in pin and not (
+        isinstance(pin["prefix"], str) and pin["prefix"].strip()
+    ):
+        yield "has a prefix that is empty or only whitespace"
+    release = pin.get("release")
+    if isinstance(release, str) and release and not RELEASE.fullmatch(release):
+        yield (
+            f"has the release {release}, which is not x.y.z, x.y or x.y[.z] "
+            "with optional [letters] in front"
+        )
+
+
+def release_pattern(release):
+    """Turns a release shape into a regular expression."""
+    literal, shape = RELEASE.fullmatch(release).groups()
+    lead = f"(?:{re.escape(literal)})?" if literal else ""
+    return lead + SHAPES[shape]
+
+
+def judge(pin, project):
+    """Returns None when the pin holds in the project, else the reason."""
+    name = pin["file"]
+    try:
+        with open(os.path.join(project, name), encoding="utf-8", newline="") as source:
+            text = source.read()
+    except (OSError, UnicodeDecodeError) as error:
+        return f"{name} cannot be read: {error}"
+    release = release_pattern(pin["release"])
+    if "key" in pin:
+        try:
+            value = tomllib.loads(text)
+        except tomllib.TOMLDecodeError as error:
+            return f"{name} does not parse as TOML: {error}"
+        for part in pin["key"].split("."):
+            value = value.get(part) if isinstance(value, dict) else None
+        if isinstance(value, str) and re.fullmatch(release, value):
+            return None
+        return f"{name}'s {pin['key']} is not a release {pin['release']}"
+    lines = [line.replace("\r", "") for line in text.split("\n")]
+    if "line" in pin:
+        lines = lines[:1]
+    if "prefix" in pin:
+        start = SPACE.join(map(re.escape, pin["prefix"].split())) + SPACE
+        lines = [line for line in lines if re.match(start, line)][:1]
+        pattern = start + release
+    else:
+        pattern = release + SPACE + "$"
+    if lines and re.match(pattern, lines[0]):
+        return None
+    return f"{name} does not hold a release {pin['release']} where the pin says"
+
+
+def load(standard):
+    """Reads and checks pins.toml and returns its pins. Raises Unreadable,
+    or exits 1 when the file breaks the format."""
+    path = os.path.join(standard, "profiles", "pins.toml")
+    try:
+        with open(path, "rb") as source:
+            data = tomllib.loads(source.read().decode("utf-8"))
+    except OSError as error:
+        raise Unreadable(f"cannot read {path}: {error.strerror}") from error
+    except UnicodeDecodeError as error:
+        raise Unreadable(f"cannot read {path} as UTF-8: {error}") from error
+    except tomllib.TOMLDecodeError as error:
+        print(f"pins: {path} does not parse as TOML: {error}", file=sys.stderr)
+        sys.exit(1)
+    groups = rule_groups(standard)
+    status = 0
+    for key in sorted(set(data) - {"pin"}):
+        print(f"pins: {path} has the key {key}; it holds only [[pin]]", file=sys.stderr)
+        status = 1
+    pins = data.get("pin", [])
+    if not isinstance(pins, list) or not pins:
+        print(f"pins: {path} has no [[pin]]", file=sys.stderr)
+        sys.exit(1)
+    seen = {}
+    for number, pin in enumerate(pins, start=1):
+        if not isinstance(pin, dict):
+            found = ["is not a table"]
+        else:
+            found = list(problems(pin, groups))
+            pair = (pin.get("rule"), pin.get("file"))
+            if pair in seen:
+                found.append(f"names the rule and file of pin {seen[pair]}")
+            seen.setdefault(pair, number)
+        for problem in found:
+            print(f"pins: {path}: pin {number} {problem}", file=sys.stderr)
+        if found:
+            status = 1
+    if status:
+        sys.exit(status)
+    return pins
+
+
+def main(argv):
+    args = argv[1:]
+    project = None
+    if args[:1] == ["--project"] and len(args) >= 2:
+        project, args = args[1], args[2:]
+    if len(args) > 1 or args[:1] == ["--project"]:
+        print("usage: pins [--project <project-dir>] [<standard-dir>]", file=sys.stderr)
+        return 2
+    standard = args[0] if args else os.path.join(os.path.dirname(argv[0]), "..")
+    try:
+        pins = load(standard)
+    except Unreadable as error:
+        print(f"pins: {error}", file=sys.stderr)
+        return 2
+    if project is None:
+        for pin in pins:
+            print(pin["rule"], pin["file"])
+        return 0
+    status = 0
+    for pin in pins:
+        reason = judge(pin, project)
+        print(pin["rule"], pin["file"], "fail" if reason else "pass")
+        if reason:
+            print(f"pins: {reason}", file=sys.stderr)
+            status = 1
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

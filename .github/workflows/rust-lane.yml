@@ -1,5 +1,5 @@
-# The pull-request lane from README.md, which every project calls from its own
-# workflow (BASE-25). A project calls it from a job named `lane`, so a pull
+# The pull-request lane from docs/lanes.md, which every project calls from its
+# own workflow (BASE-25). A project calls it from a job named `lane`, so a pull
 # request shows the check as `lane / lane`, and names this file at a commit:
 #
 #   uses: crumbkit/rust-standards/.github/workflows/rust-lane.yml@<commit>

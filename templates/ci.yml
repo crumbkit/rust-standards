@@ -1,5 +1,5 @@
 # A workflow that runs the pull-request lane and the scheduled advisory check
-# from README.md. A project copies it to .github/workflows/ci.yml, replaces
+# from docs/lanes.md. A project copies it to .github/workflows/ci.yml, replaces
 # <commit> with the commit of this repository that its map's
 # `standards.commit` names, and records the lanes in its map's `lanes`
 # decision (BASE-25). The `lane` job calls the shared lane, so a pull request

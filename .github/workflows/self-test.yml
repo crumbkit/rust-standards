@@ -39,7 +39,7 @@ jobs:
   # bin/rule-groups fails when a profile table with an ID column has no
   # Group column, or when a row's group is empty or missing from
   # groups.toml. The pin moves by hand when this standard needs a new group
-  # (README.md).
+  # (docs/rules.md).
   rule-groups:
     runs-on: ubuntu-24.04
     timeout-minutes: 5

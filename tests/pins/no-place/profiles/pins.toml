@@ -1,0 +1,4 @@
+[[pin]]
+rule = "BASE-1"
+file = ".version"
+release = "x.y.z"

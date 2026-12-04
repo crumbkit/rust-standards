@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Usage: pins [<standard-dir>]
+
+Checks <standard-dir>/profiles/pins.toml, which declares where a project
+that adopts this standard pins its language version. trew's write-index
+copies the file into the index it writes, and trew judges each pin against
+the project's files. The standard directory defaults to the repository that
+holds this script.
+
+Each [[pin]] has these keys and no others:
+
+  rule     the ID of a rule in a profiles/*.md table with an ID column
+  file     the file, relative to the folder of the project's adoption map;
+           it is not absolute and has no `..` component
+  key      a TOML key path in the file, such as toolchain.channel, or
+  line     "first", the file's first line, or
+  prefix   the text after this prefix on a line of the file, such as
+           "// swift-tools-version:"; a pin has exactly one of the three
+  release  the release's shape: x.y.z, x.y or x.y[.z], optionally led by a
+           literal in brackets that may or may not be present, such as
+           [v]x.y.z
+
+A rule with several pins passes only when all of them hold.
+
+Prints "<rule> <file>" for each pin and exits 0 when every pin holds.
+Exits 1 when the file does not parse, has no pin, or a pin breaks a rule
+above, naming the pin and the problem. Exits 2 when the file or the
+profiles cannot be read.
+"""
+
+import glob
+import os
+import re
+import sys
+import tomllib
+
+PLACES = ("key", "line", "prefix")
+KEYS = {"rule", "file", "release", *PLACES}
+RELEASE = re.compile(r"(\[[^\[\]]+\])?(x\.y\.z|x\.y|x\.y\[\.z\])")
+KEY_PATH = re.compile(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*")
+
+
+def cells(line):
+    """Splits a Markdown table line into its trimmed cells."""
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def rule_ids(standard):
+    """Returns the ID of every row of a profile table with an ID column.
+
+    This reads a table as rows of cells split on `|`, which is enough for
+    the ID column because no ID holds a `|`. crumbkit/standards'
+    bin/rule-groups checks the tables themselves.
+    """
+    ids = set()
+    paths = sorted(glob.glob(os.path.join(standard, "profiles", "*.md")))
+    if not paths:
+        print(f"pins: cannot read {standard}/profiles/*.md", file=sys.stderr)
+        sys.exit(2)
+    for path in paths:
+        id_column = None
+        header = False
+        with open(path, encoding="utf-8") as profile:
+            for line in profile:
+                if not line.lstrip().startswith("|"):
+                    id_column = None
+                    header = False
+                    continue
+                row = cells(line)
+                if id_column is None and not header:
+                    header = True
+                    id_column = row.index("ID") if "ID" in row else -1
+                    continue
+                if header:
+                    header = False
+                    continue
+                if id_column >= 0 and id_column < len(row):
+                    ids.add(row[id_column])
+    return ids
+
+
+def problems(pin, ids):
+    """Yields each way the pin breaks the format."""
+    for key in sorted(set(pin) - KEYS):
+        yield f"has the key {key}, which a pin does not take"
+    for key in ("rule", "file", "release"):
+        if not isinstance(pin.get(key), str) or not pin[key]:
+            yield f"lacks {key} as a non-empty string"
+    rule = pin.get("rule")
+    if isinstance(rule, str) and rule and rule not in ids:
+        yield f"names the rule {rule}, which no profile table lists"
+    path = pin.get("file")
+    if isinstance(path, str) and path:
+        if path.startswith("/") or ".." in path.split("/"):
+            yield f"names the file {path}, which is not inside the map's folder"
+    places = [place for place in PLACES if place in pin]
+    if len(places) != 1:
+        yield "needs exactly one of key, line and prefix"
+    if "key" in pin and not (
+        isinstance(pin["key"], str) and KEY_PATH.fullmatch(pin["key"])
+    ):
+        yield f"has the key path {pin['key']!r}, which is not dotted bare keys"
+    if "line" in pin and pin["line"] != "first":
+        yield f'has line = "{pin["line"]}", and the only line is "first"'
+    if "prefix" in pin and not (isinstance(pin["prefix"], str) and pin["prefix"]):
+        yield "has a prefix that is not a non-empty string"
+    release = pin.get("release")
+    if isinstance(release, str) and release and not RELEASE.fullmatch(release):
+        yield (
+            f"has the release {release}, which is not x.y.z, x.y or x.y[.z] "
+            "with an optional [literal] in front"
+        )
+
+
+def main(argv):
+    if len(argv) > 2:
+        sys.exit("usage: pins [<standard-dir>]")
+    standard = argv[1] if len(argv) == 2 else os.path.join(os.path.dirname(argv[0]), "..")
+    path = os.path.join(standard, "profiles", "pins.toml")
+    try:
+        with open(path, "rb") as source:
+            data = tomllib.load(source)
+    except OSError as error:
+        print(f"pins: cannot read {path}: {error.strerror}", file=sys.stderr)
+        return 2
+    except tomllib.TOMLDecodeError as error:
+        print(f"pins: {path} does not parse as TOML: {error}", file=sys.stderr)
+        return 1
+    ids = rule_ids(standard)
+    status = 0
+    for key in sorted(set(data) - {"pin"}):
+        print(f"pins: {path} has the key {key}; it holds only [[pin]]", file=sys.stderr)
+        status = 1
+    pins = data.get("pin", [])
+    if not isinstance(pins, list) or not pins:
+        print(f"pins: {path} has no [[pin]]", file=sys.stderr)
+        return 1
+    for number, pin in enumerate(pins, start=1):
+        found = list(problems(pin, ids)) if isinstance(pin, dict) else ["is not a table"]
+        for problem in found:
+            print(f"pins: {path}: pin {number} {problem}", file=sys.stderr)
+        if found:
+            status = 1
+    if status == 0:
+        for pin in pins:
+            print(pin["rule"], pin["file"])
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

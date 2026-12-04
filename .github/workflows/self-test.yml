@@ -2,7 +2,8 @@
 # rust-lane.yml, on the fixture crate in tests/fixture, once as an
 # application and once as a library, so a change to the lane runs here before
 # any project takes it. The rule-groups job checks that every rule in
-# profiles/*.md names a concern group from crumbkit/standards' groups.toml.
+# profiles/*.md names a concern group from crumbkit/standards' groups.toml,
+# and the pins job checks profiles/pins.toml.
 name: self-test
 
 on:
@@ -59,3 +60,18 @@ jobs:
           persist-credentials: false
       - name: rule groups
         run: .standards/bin/rule-groups .
+
+  # tests/pins.sh tests bin/pins against its fixtures and checks
+  # profiles/pins.toml, the BASE-58 pin that trew reads. The runner's
+  # python3 reads TOML with tomllib.
+  pins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: pins
+        run: sh tests/pins.sh

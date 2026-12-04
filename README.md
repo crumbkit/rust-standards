@@ -13,7 +13,7 @@ The rules are a draft. Nothing here is versioned or tagged yet.
 README.md                      profiles, lanes, check tiers, where rules apply, versions
 .github/workflows/
 ├── rust-lane.yml              the shared pull-request lane that every project calls
-└── self-test.yml              runs rust-lane.yml on tests/fixture
+└── self-test.yml              runs rust-lane.yml on tests/fixture and checks each rule's group
 AGENTS.md                      rules for editing this repository
 adoption.md                    the rust-standards.toml format
 profiles/
@@ -127,6 +127,20 @@ Every rule names its check. The tiers run from cheapest to most expensive.
   itself. Each project will pin the command at that version, so a new
   version of the check never changes another project's result. Until it
   ships, a reviewer checks each `drift` rule against the project's files.
+
+## Concern groups
+
+Each profile table has a Group column after its ID column. The column names
+the rule's concern group, such as `language-version` for BASE-58, from the
+list in [crumbkit/standards](https://github.com/crumbkit/standards)'
+groups.toml, which every crumbkit language standard shares. A tool that
+reports on rules can then show one concern across languages.
+
+The `rule-groups` job in self-test.yml runs that repository's
+`bin/rule-groups` at a pinned commit. It fails when a table with an ID
+column has no Group column, or when a row's group is empty or not in the
+list. To use a new group, add it to crumbkit/standards first, then move the
+job's `STANDARDS_COMMIT`.
 
 ## Where a rule applies
 

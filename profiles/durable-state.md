@@ -5,17 +5,17 @@ crash, an interruption or an upgrade.
 
 ## lint
 
-| ID | Rule | Check |
-| --- | --- | --- |
-| DUR-1 | One module writes durable files. It writes a temporary file beside the target, syncs it, renames it over the target and syncs the directory. | [baseline/clippy/durable-state.toml](../baseline/clippy/durable-state.toml) |
-| DUR-2 | One module takes file locks, with a deadline and a way to cancel the wait. | [baseline/clippy/durable-state.toml](../baseline/clippy/durable-state.toml) |
+| ID | Group | Rule | Check |
+| --- | --- | --- | --- |
+| DUR-1 | `effects` | One module writes durable files. It writes a temporary file beside the target, syncs it, renames it over the target and syncs the directory. | [baseline/clippy/durable-state.toml](../baseline/clippy/durable-state.toml) |
+| DUR-2 | `effects` | One module takes file locks, with a deadline and a way to cancel the wait. | [baseline/clippy/durable-state.toml](../baseline/clippy/durable-state.toml) |
 
 ## test
 
-| ID | Rule | Check |
-| --- | --- | --- |
-| DUR-3 | Each stored document has one current version. A change that removes, renames or retypes a key comes with a tested upgrade from each supported old version. A reader refuses a newer version and tells the user to upgrade the program. | a test that upgrades a fixture of each supported old version |
-| DUR-4 | Remove a file or resource only when its recorded identity and its current owner agree. Otherwise leave it and report what the caller can do. | a test of cleanup with a competing owner |
+| ID | Group | Rule | Check |
+| --- | --- | --- | --- |
+| DUR-3 | `interface` | Each stored document has one current version. A change that removes, renames or retypes a key comes with a tested upgrade from each supported old version. A reader refuses a newer version and tells the user to upgrade the program. | a test that upgrades a fixture of each supported old version |
+| DUR-4 | `effects` | Remove a file or resource only when its recorded identity and its current owner agree. Otherwise leave it and report what the caller can do. | a test of cleanup with a competing owner |
 
 ## Reasons
 

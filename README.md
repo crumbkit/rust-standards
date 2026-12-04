@@ -44,6 +44,7 @@ examples/
 └── notekeeper.toml            a worked adoption map for a small CLI
 tests/
 ├── fixture/                   a crate that meets the baseline, for the self-test
+├── own-pins/                  projects that this repository's pins are judged against
 ├── pins/                      pins.toml fixtures for tests/pins.sh
 ├── pins.sh                    tests bin/pins and checks profiles/pins.toml
 └── pins.expected              the pins this repository's pins.toml names

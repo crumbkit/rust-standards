@@ -226,6 +226,28 @@ check "a profile that cannot be read exits 2 with a message" \
 
 # Judging pins against a project's files.
 
+# Each case in tests/own-pins/ holds a project/ folder and an expected file:
+# the output of judging this repository's own pins.toml against the folder,
+# then "exit <status>".
+own_pins_judge_as_expected() {
+  found=0
+  for case in tests/own-pins/*/; do
+    [ -d "${case}project" ] || continue
+    found=1
+    run --project "${case}project" .
+    actual="$(cat "$out")
+exit $status"
+    if [ "$actual" != "$(cat "${case}expected")" ]; then
+      echo "  ${case} printed:"
+      echo "$actual" | sed 's/^/    /'
+      return 1
+    fi
+  done
+  [ "$found" -eq 1 ]
+}
+check "this repository's pins judge each tests/own-pins case as it expects" \
+  own_pins_judge_as_expected
+
 key_exact_passes() {
   run --project "$projects/key-exact" "$fixtures/judge-key"
   exits 0 && prints "BASE-1 rust-toolchain.toml pass"

@@ -28,7 +28,7 @@ profiles/
 ├── durable-state.md           DUR-*   files that must survive a crash or an upgrade
 └── pins.toml                  where a project pins its language version (BASE-58), which trew reads
 bin/
-└── pins                       checks profiles/pins.toml
+└── pins                       checks profiles/pins.toml, and judges its pins against a project with --project
 baseline/
 ├── lints/base.toml            [workspace.lints] for every project
 ├── lints/library.toml         lints that the library profile adds
@@ -45,7 +45,8 @@ examples/
 tests/
 ├── fixture/                   a crate that meets the baseline, for the self-test
 ├── pins/                      pins.toml fixtures for tests/pins.sh
-└── pins.sh                    tests bin/pins and checks profiles/pins.toml
+├── pins.sh                    tests bin/pins and checks profiles/pins.toml
+└── pins.expected              the pins this repository's pins.toml names
 ```
 
 ## Profiles

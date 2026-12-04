@@ -1,0 +1,5 @@
+[[pin]]
+rule = "BASE-1"
+file = ".version"
+line = "first"
+release = "[.z]x.y"

@@ -1,0 +1,29 @@
+[[pin]]
+rule = "BASE-1"
+file = 'a\b'
+line = "first"
+release = "x.y.z"
+
+[[pin]]
+rule = "BASE-1"
+file = "C:x"
+line = "first"
+release = "x.y.z"
+
+[[pin]]
+rule = "BASE-1"
+file = "./a"
+line = "first"
+release = "x.y.z"
+
+[[pin]]
+rule = "BASE-1"
+file = "a//b"
+line = "first"
+release = "x.y.z"
+
+[[pin]]
+rule = "BASE-1"
+file = "a/"
+line = "first"
+release = "x.y.z"

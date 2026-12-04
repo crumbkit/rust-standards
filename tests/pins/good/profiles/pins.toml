@@ -22,3 +22,10 @@ rule = "BASE-1"
 file = "Manifest"
 prefix = "// tools-version:"
 release = "x.y[.z]"
+
+[[pin]]
+rule = "BASE-1"
+file = "Package.swift"
+line = "first"
+prefix = "// swift-tools-version:"
+release = "x.y[.z]"

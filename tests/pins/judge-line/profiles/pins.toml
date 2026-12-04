@@ -1,0 +1,5 @@
+[[pin]]
+rule = "BASE-1"
+file = ".node-version"
+line = "first"
+release = "[v]x.y.z"

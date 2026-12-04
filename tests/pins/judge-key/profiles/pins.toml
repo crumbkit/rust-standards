@@ -1,0 +1,5 @@
+[[pin]]
+rule = "BASE-1"
+file = "rust-toolchain.toml"
+key = "toolchain.channel"
+release = "x.y.z"

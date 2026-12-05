@@ -84,6 +84,13 @@ nothing in its place and one with `*/`, so `**/tests.rs` becomes
 
 - A rule ID never changes meaning. A withdrawn rule keeps its ID and is
   marked withdrawn.
+- A withdrawn rule's row stays in its table with its ID and group, so an
+  index written from a later commit still lists it. Its Rule cell starts
+  with "Withdrawn." and names the rule that replaces it, and its Check cell
+  says `none`. Its reason, if it had one, is removed.
+- A project that takes a version that withdraws a rule moves each binding
+  and exception of that rule to the rule that replaces it, in the same
+  change.
 - A project names the version it follows in `rust-standards.toml`
   ([adoption.md](../adoption.md)). Nothing upgrades a project automatically.
 - A version that adds a lint names the lint and its rule in its commit

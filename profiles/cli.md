@@ -8,8 +8,10 @@ Every such program is built on clap and
 command-line conventions: one command grammar, failures with stable codes and
 a next step, `--json` documents with JSON Schemas, listings that page, a help
 guide that reveals one level at a time, a local usage log, and tests that
-check all of these. The rules below require crumbkit and add only what
-crumbkit does not cover.
+check all of these. crumbkit publishes the rules that come with each of its
+crates as its own standard, which ships with each crumbkit release, and
+CLI-16 adopts that standard. The other rules below add only what crumbkit's
+standard does not cover.
 
 | Crate | What a program uses it for |
 | --- | --- |
@@ -29,15 +31,21 @@ crumbkit does not cover.
 | --- | --- | --- | --- |
 | CLI-1 | `effects` | One output module owns standard input, output and error, and reaches them through crumbkit's `Output`. Results go to standard output and diagnostics to standard error. | `print_stdout`, `print_stderr`, [baseline/clippy/base.toml](../baseline/clippy/base.toml) |
 
+## tool
+
+| ID | Group | Rule | Check |
+| --- | --- | --- | --- |
+| CLI-16 | `dependencies` | The program adopts crumbkit's standard for each crumbkit crate it uses. `crumbkit-standards.toml` at the project's root is a `crumbkit/adoption/v1` map whose `profiles` name the profile of each such crate, read at the crumbkit release tag that the map's `standards.commit` names, as crumbkit's [docs/standards/adoption.md](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/adoption.md) describes. The project meets each rule of those profiles or records an exception for it in that map. | `trew validate`, with the map adopted through `[[adopt]]` in `standards.toml`; KIT-7's comparison of the map's `profiles` with `cargo metadata` |
+
 ## test
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| CLI-2 | `interface` | `main` parses with `crumbkit::parse` and prints every result through `crumbkit::finish`, or through `crumbkit_child::hand_over` for a command that hands the terminal to another program. Every command prints a crumbkit `Document`, and a `list` command returns a `Listing` paged by `Page`. | `check_guide`, `check_document_ids`, `check_listings` |
-| CLI-3 | `errors` | Every failure implements crumbkit's `Failure`, preferably with `#[derive(Failure)]`, so it has a stable `Code` and a `Recovery` that names the next step. A code's area is a noun from the domain, never a module name or a verb. | `check_codes`, `check_recoveries`, `check_twins` |
-| CLI-4 | `interface` | Each JSON document's schema is pinned in a golden file. Removing, renaming or retyping a field raises the document's version. | `check_schema_goldens` |
-| CLI-5 | `interface` | The program's `Guide` gives every visible leaf an example, its effects and its document. Every command that changes something declares its effects and takes `--dry-run` and `--yes` where crumbkit puts them. | `check_guide`, `check_effects`, `check_examples` |
-| CLI-6 | `testing` | The program's tests run every crumbkit-test check that applies to it: `check_names`, `check_grammar`, `check_filters`, `check_help_sizes`, `check_help_goldens`, `check_path_weights`, `check_exit_codes`, `check_output_budget`, `check_command_reference` and `check_opt_outs` beside the checks named above. Each opt-out is an `Allow` with a reason, and `check_opt_outs` pins the list in a golden file. | the crumbkit-test checks |
+| CLI-2 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-2 of its `crumbkit` profile, and CLI-16 adopts it. | none |
+| CLI-3 | `errors` | Withdrawn. crumbkit's standard holds this rule as KIT-3 of its `crumbkit` profile, and CLI-16 adopts it. | none |
+| CLI-4 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-4 of its `crumbkit` profile, and CLI-16 adopts it. | none |
+| CLI-5 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-5 of its `crumbkit` profile, and CLI-16 adopts it. | none |
+| CLI-6 | `testing` | Withdrawn. crumbkit's standard holds this rule as KIT-6 of its `crumbkit` profile, and CLI-16 adopts it. | none |
 | CLI-7 | `interface` | The program keeps a crumbkit-usage log, started first in `main`, and mounts `self usage`. | a test that a run appends one line to a log in a temporary directory |
 | CLI-8 | `interface` | When standard output closes, such as under `head`, the program stops without a panic or an error message. Ctrl-C stops the program, removes any file it was partway through writing, and exits with code 130. | a test for each case |
 | CLI-11 | `interface` | Output is the same at a terminal and in a pipe. The exceptions are the ones that crumbkit's [OUTPUT-1](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/README.md) lists, such as colour, progress, prompts and the width of a text table. | a test that runs each example at a pseudo-terminal and in a pipe and compares the bytes |
@@ -55,11 +63,6 @@ crumbkit does not cover.
 
 ## Reasons
 
-- CLI-3: An agent recovers from a failure by matching its code and running
-  the next step that the failure names.
-- CLI-6: Each check fails with every problem it finds, so a new program can
-  turn the checks on one at a time. An opt-out that excuses nothing fails its
-  check, so opt-outs disappear with the commands they covered.
 - CLI-7: The usage log records the shape of each run, never the values the
   caller typed, and shows where callers waste effort on the program's help or
   on refused command lines.
@@ -79,3 +82,8 @@ crumbkit does not cover.
   and a directory that the shell already reads needs no edit.
   [mxv](https://github.com/crumbkit/multiverse/tree/main/crates/mxv)
   mounts both groups and is a working example.
+- CLI-16: crumbkit's rules change with crumbkit's crates, and each crumbkit
+  release tag holds the profiles of that release. A project that takes a
+  crumbkit release takes its rules in the same change. CLI-2 to CLI-6 held
+  copies of crumbkit's rules here, where a crumbkit release could not
+  update them.

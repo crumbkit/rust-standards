@@ -21,7 +21,7 @@ AGENTS.md                      rules for editing this repository
 adoption.md                    the rust-standards.toml format
 profiles/
 ├── base.md                    BASE-*  every project
-├── cli.md                     CLI-*   programs that people or agents run from a shell
+├── cli.md                     CLI-*   programs that people or agents run from a shell, and adopting crumbkit's standard (CLI-16)
 ├── library.md                 LIB-*   crates that other crates depend on
 ├── service.md                 SVC-*   network services
 ├── child-process.md           PROC-*  projects that start other programs
@@ -58,4 +58,8 @@ tests/
   adopts.
 - A project may use a baseline file from a profile it does not adopt, such
   as `lints/library.toml`. Using the file adopts none of that profile's rules.
+- A project that adopts `cli` also adopts crumbkit's standard for each
+  crumbkit crate it uses (CLI-16). crumbkit's standard holds the rules that
+  come with its crates, such as `crumbkit::parse` and failure codes, and
+  ships with each crumbkit release.
 

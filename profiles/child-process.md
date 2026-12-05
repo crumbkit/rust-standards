@@ -6,7 +6,7 @@ A project adopts this profile when it starts other programs.
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| PROC-1 | `effects` | One module starts processes, through one function per operation, such as "run the installer". It never accepts an arbitrary program and arguments. A command that hands the terminal to a child through `crumbkit_child::hand_over` (CLI-2) builds the child's `Command` in this module. | [baseline/clippy/child-process.toml](../baseline/clippy/child-process.toml) |
+| PROC-1 | `effects` | One module starts processes, through one function per operation, such as "run the installer". It never accepts an arbitrary program and arguments. A command that hands the terminal to a child through `crumbkit_child::hand_over` (KIT-2 of crumbkit's standard, which CLI-16 adopts) builds the child's `Command` in this module. | [baseline/clippy/child-process.toml](../baseline/clippy/child-process.toml) |
 
 ## test
 

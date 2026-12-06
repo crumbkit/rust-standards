@@ -15,7 +15,7 @@ standard does not cover.
 
 | Crate | What a program uses it for |
 | --- | --- |
-| `crumbkit` | `parse` and `finish`, `Output` and its view flags, `Document`, `Listing` and `Page`, `Failure`, `Code` and `Recovery`, `Guide` and `Leaf`, effects, `--dry-run` and confirmation, and, through the `complete` feature, shell completion and `completion install`, `check` and `print` |
+| `crumbkit` | `parse` and `finish`, `Output` and its view flags, `Document`, `Listing` and `Page`, `Failure`, `Code` and `Recovery`, `Help` and `Leaf`, effects, `--dry-run` and confirmation, and, through the `complete` feature, shell completion and `completion install`, `check` and `print` |
 | `crumbkit-derive` | `#[derive(Failure)]`, through crumbkit's `derive` feature |
 | `crumbkit-test` | the convention checks, called from ordinary `#[test]` functions |
 | `crumbkit-usage` | the local usage log and the `self usage` command |
@@ -35,7 +35,7 @@ standard does not cover.
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| CLI-16 | `dependencies` | The program adopts crumbkit's standard for each crumbkit crate it uses. `crumbkit-standards.toml` at the project's root is a `crumbkit/adoption/v1` map whose `profiles` name the profile of each such crate, read at the crumbkit release tag that the map's `standards.commit` names, as crumbkit's [docs/standards/adoption.md](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/adoption.md) describes. The project meets each rule of those profiles or records an exception for it in that map. | `trew validate`, with the map adopted through `[[adopt]]` in `standards.toml`; KIT-7's comparison of the map's `profiles` with `cargo metadata` |
+| CLI-16 | `dependencies` | The program adopts crumbkit's standard. `crumbkit-standards.toml` at the project's root is a `crumbkit/adoption/v1` map whose `profiles` name the crumbkit crates that crumbkit's KIT-7 counts, read at the crumbkit release tag that the map's `standards.commit` names, as crumbkit's [docs/standards/adoption.md](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/adoption.md) describes. The project meets each rule of those profiles or records an exception for it in that map. crumbkit publishes its standard from 0.6.5, so a program on an older crumbkit takes 0.6.5 or later, or records an exception for CLI-16 in its `rust-standards.toml`. | `trew validate`, with the map adopted through `[[adopt]]` in `standards.toml`; KIT-7's comparison of the map's `profiles` with `cargo metadata` |
 
 ## test
 
@@ -50,7 +50,7 @@ standard does not cover.
 | CLI-8 | `interface` | When standard output closes, such as under `head`, the program stops without a panic or an error message. Ctrl-C stops the program, removes any file it was partway through writing, and exits with code 130. | a test for each case |
 | CLI-11 | `interface` | Output is the same at a terminal and in a pipe. The exceptions are the ones that crumbkit's [OUTPUT-1](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/README.md) lists, such as colour, progress, prompts and the width of a text table. | a test that runs each example at a pseudo-terminal and in a pipe and compares the bytes |
 | CLI-12 | `interface` | Every prompt has a flag that answers it, such as `--yes`. Without a terminal on standard input, or with `--no-input`, a command that would prompt fails with a code that names the flag. | `check_effects`, and a test that runs each prompting command without a terminal |
-| CLI-13 | `errors` | Each exit code other than 0 is declared in the program's `Guide` with the failures that produce it, so `help exit-codes` documents it. | `check_exit_codes` |
+| CLI-13 | `errors` | Each exit code other than 0 is declared in the program's `Help` with the failures that produce it, so `help exit-codes` documents it. | `check_exit_codes`, which crumbkit's KIT-6 also requires |
 | CLI-14 | `interface` | The program prints no colour when `NO_COLOR` is set to a non-empty value. | a test that runs a command that prints colour at a pseudo-terminal with `NO_COLOR=1` and finds no escape codes |
 | CLI-15 | `interface` | Every binary that people or agents run ships shell completion and an agent skill, and commands that install and check both. `completion install` writes the completion script into the directory where the shell loads completions and edits no startup file, such as `~/.zshrc`. `skills install` writes the program's `SKILL.md`, embedded in the binary and so matched to its version, into each agent skills directory that exists. `completion check` and `skills check` exit with a code other than 0 when an installed copy is missing or differs from what the binary would write. | a test that installs both into a temporary home directory, runs both checks and expects them to pass, then changes each installed file and expects each check to fail, and finds no file outside the completion and skill directories changed |
 

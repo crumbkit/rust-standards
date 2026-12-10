@@ -73,8 +73,7 @@ nothing in its place and one with `*/`, so `**/tests.rs` becomes
 `crates/store/src/lib.rs`.
 
 - A tool can use the column to give an author only the rules for the files
-  a change edits. Board's `controls.from-standards` turns each such rule into
-  a control on those files.
+  a change edits.
 - A pattern may cover more files than the rule concerns, and never fewer. A
   rule whose reach is unclear applies to `**`.
 - A rule in a cheaper tier has no column, because its check names the rule

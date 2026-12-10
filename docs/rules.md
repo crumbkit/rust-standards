@@ -65,12 +65,11 @@ a literal set, while shells and gitignore negate with `[!...]`. The column
 uses only `*`, `**`, sets and literal characters; `?` and `{...}` do not
 appear in it.
 
-A tool may read a pattern more widely, and never more narrowly. Board's
-generator expands each `**/` into two patterns before matching, one with
-nothing in its place and one with `*/`, so `**/tests.rs` becomes
-`tests.rs` and `*/tests.rs`. Board then reads each pattern as an SQLite
-`GLOB`, in which `*` also matches `/`, so `crates/*.rs` also matches
-`crates/store/src/lib.rs`.
+A tool may read a pattern more widely, and never more narrowly. A tool
+that matches with SQLite's `GLOB` can expand each `**/` into two patterns,
+one with nothing in its place and one with `*/`, so `**/tests.rs` becomes
+`tests.rs` and `*/tests.rs`. In a `GLOB`, `*` also matches `/`, so
+`crates/*.rs` also matches `crates/store/src/lib.rs`.
 
 - A tool can use the column to give an author only the rules for the files
   a change edits.

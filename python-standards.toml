@@ -4,7 +4,7 @@
 # version yet, so the map names the draft and the commit it was reviewed
 # against, which is also the commit of the index.
 schema = "python-standards/adoption/v1"
-standards = { version = "draft", commit = "c8db1cf1876cebe9565ba27a4bde747246c33480" }
+standards = { version = "draft", commit = "08862a37ec61d264d20877bdc6cbd950ec026465" }
 profiles = ["base"]
 
 [[binding]]

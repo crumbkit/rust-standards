@@ -6,7 +6,7 @@
 schema = "trew/index/v2"
 standard = "python-standards"
 source = "crumbkit/python-standards"
-commit = "54bdca4725a122f730bf9910d79b1e8f09913634"
+commit = "09f5f6099984997943a5b0b558898a6b63d8eeb3"
 groups_commit = "177cb9c6615183ea607c649c181918b8943abf2e"
 
 [groups]

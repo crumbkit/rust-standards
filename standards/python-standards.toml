@@ -1,0 +1,31 @@
+# Written by crumbkit/trew's scripts/write-index from crumbkit/python-standards at
+# `commit`, with crumbkit/standards at `groups_commit`. Each rule id
+# of the standard's profiles names its concern group, [groups] gives
+# each group's title, and each [[pin]] is read from the standard's
+# profiles/pins.toml. Do not edit; run the script.
+schema = "trew/index/v2"
+standard = "python-standards"
+source = "crumbkit/python-standards"
+commit = "c8db1cf1876cebe9565ba27a4bde747246c33480"
+groups_commit = "177cb9c6615183ea607c649c181918b8943abf2e"
+
+[groups]
+"build" = "Build and lints"
+"dependencies" = "Dependencies and pins"
+"language-version" = "Language version"
+"testing" = "Tests"
+"types" = "Types and states"
+
+[rules]
+"PY-1" = "language-version"
+"PY-2" = "dependencies"
+"PY-3" = "build"
+"PY-4" = "build"
+"PY-5" = "types"
+"PY-6" = "testing"
+
+[[pin]]
+rule = "PY-1"
+file = ".python-version"
+line = "first"
+release = "x.y.z"

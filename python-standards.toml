@@ -1,0 +1,52 @@
+# rust-standards's adoption of crumbkit/python-standards (adoption.md of
+# https://github.com/crumbkit/python-standards), which trew judges with the
+# index standards/python-standards.toml. The standard has no released
+# version yet, so the map names the draft and the commit it was reviewed
+# against, which is also the commit of the index.
+schema = "python-standards/adoption/v1"
+standards = { version = "draft", commit = "c8db1cf1876cebe9565ba27a4bde747246c33480" }
+profiles = ["base"]
+
+[[binding]]
+rule = "PY-1"
+owners = [".python-version"]
+checks = [
+  "the version pin of standards/python-standards.toml, which `trew report --gate` judges in the `standards` job of .github/workflows/self-test.yml on every pull request",
+  "actions/setup-python with python-version-file in the `python` job of .github/workflows/self-test.yml",
+]
+note = ".python-version names an exact Python release, which the `python` job installs and uv uses locally."
+
+[[binding]]
+rule = "PY-2"
+owners = ["pyproject.toml", "uv.lock"]
+checks = ["the `lock` step of the `python` job in .github/workflows/self-test.yml, and `uv run --frozen` in its other steps"]
+note = "pyproject.toml pins ruff, mypy and pytest exactly, and uv.lock locks them. bin/pins imports no third-party package."
+
+[[binding]]
+rule = "PY-3"
+owners = ["pyproject.toml"]
+checks = ["the `lint` step of the `python` job in .github/workflows/self-test.yml", "tests/test_python_files.py, which fails when a tracked Python script is missing from extend-include"]
+note = "pyproject.toml names bin/pins in [tool.ruff] extend-include."
+
+[[binding]]
+rule = "PY-4"
+owners = ["pyproject.toml"]
+checks = ["the `format` step of the `python` job in .github/workflows/self-test.yml"]
+
+[[binding]]
+rule = "PY-5"
+owners = ["pyproject.toml"]
+checks = ["the `types` step of the `python` job in .github/workflows/self-test.yml", "tests/test_python_files.py, which fails when a tracked Python script is missing from [tool.mypy] files"]
+note = "pyproject.toml names bin/pins and the tests in [tool.mypy] files, with check_untyped_defs = true."
+
+[[binding]]
+rule = "PY-6"
+owners = ["tests/pins.sh", "tests/test_python_files.py"]
+checks = ["the `pins` job of .github/workflows/self-test.yml, which runs tests/pins.sh", "the `tests` step of the `python` job in .github/workflows/self-test.yml"]
+note = "tests/pins.sh tests bin/pins as a command, and pytest runs tests/test_python_files.py, on every pull request."
+
+[[decision]]
+id = "paths"
+requirement = "The maintained Python is bin/pins and tests/test_python_files.py. No folder is left out."
+reason = "They are the repository's only Python files."
+realizations = ["pyproject.toml"]

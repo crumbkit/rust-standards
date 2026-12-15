@@ -1,0 +1,31 @@
+# rust-standards' own Python, which follows crumbkit/python-standards
+# (python-standards.toml): bin/pins and the test that every Python script is
+# named here. It is templates/pyproject.toml of that standard, with this
+# repository's script and files.
+
+[project]
+name = "rust-standards"
+version = "0"
+requires-python = ">=3.15"
+
+[dependency-groups]
+dev = [
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+  "ruff==0.17.7",
+]
+
+[tool.uv]
+package = false
+
+# Each Python script without a .py suffix. tests/test_python_files.py fails
+# when a tracked script with a Python shebang is missing from this list.
+[tool.ruff]
+extend-include = ["bin/pins"]
+
+[tool.mypy]
+files = ["bin/pins", "tests/test_python_files.py"]
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

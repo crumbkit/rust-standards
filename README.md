@@ -16,7 +16,7 @@ docs/
 └── rules.md                   check tiers, concern groups, version pins, where a rule applies, versions
 .github/workflows/
 ├── rust-lane.yml              the shared pull-request lane that every project calls
-└── self-test.yml              runs rust-lane.yml on tests/fixture, checks each rule's group and runs tests/pins.sh
+└── self-test.yml              runs rust-lane.yml on tests/fixture, checks each rule's group, runs the tests and uploads its compliance report
 AGENTS.md                      rules for editing this repository
 adoption.md                    the rust-standards.toml format
 profiles/
@@ -30,6 +30,8 @@ profiles/
 bin/
 └── pins                       checks profiles/pins.toml, and judges its pins against a project with --project
 pyproject.toml                 the Python checks of bin/pins, which follow crumbkit/python-standards (python-standards.toml)
+scripts/
+└── compliance-results.sh      turns self-test.yml's job results into the results file of standards.toml's suite gates
 baseline/
 ├── lints/base.toml            [workspace.lints] for every project
 ├── lints/library.toml         lints that the library profile adds
@@ -48,6 +50,7 @@ tests/
 ├── own-pins/                  projects that this repository's pins are judged against
 ├── pins/                      pins.toml fixtures for tests/pins.sh
 ├── pins.sh                    tests bin/pins and checks profiles/pins.toml
+├── compliance-results.sh      tests scripts/compliance-results.sh
 ├── test_python_files.py       checks that pyproject.toml names every Python script
 └── pins.expected              the pins this repository's pins.toml names
 ```

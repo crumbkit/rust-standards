@@ -63,8 +63,9 @@ jobs:
         run: .standards/bin/rule-groups .
 
   # tests/pins.sh tests bin/pins against its fixtures and checks
-  # profiles/pins.toml, the BASE-58 pin that trew reads. The runner's
-  # python3 reads TOML with tomllib.
+  # profiles/pins.toml, the BASE-58 pin that trew reads. It runs bin/pins
+  # on the Python release .python-version names, as the python job does
+  # (python-standards PY-1).
   pins:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -74,6 +75,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
       - name: pins
         run: sh tests/pins.sh
 

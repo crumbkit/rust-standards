@@ -12,9 +12,10 @@ rule = "PY-1"
 owners = [".python-version"]
 checks = [
   "the version pin of standards/python-standards.toml, which `trew report --gate` judges in the `standards` job of .github/workflows/self-test.yml on every pull request",
-  "actions/setup-python with python-version-file in the `python` job of .github/workflows/self-test.yml",
+  "actions/setup-python with python-version-file in the `pins` and `python` jobs of .github/workflows/self-test.yml",
+  "tests/test_ci_python.py, which fails when a job that runs Python does not install the release .python-version names first",
 ]
-note = ".python-version names an exact Python release, which the `python` job installs and uv uses locally."
+note = ".python-version names an exact Python release, which the `pins` and `python` jobs install and uv uses locally."
 
 [[binding]]
 rule = "PY-2"
@@ -25,7 +26,7 @@ note = "pyproject.toml pins ruff, mypy and pytest exactly, and uv.lock locks the
 [[binding]]
 rule = "PY-3"
 owners = ["pyproject.toml"]
-checks = ["the `lint` step of the `python` job in .github/workflows/self-test.yml", "tests/test_python_files.py, which fails when a tracked Python script is missing from extend-include"]
+checks = ["the `lint` step of the `python` job in .github/workflows/self-test.yml", "tests/test_python_files.py, which fails when a tracked Python script without a .py suffix is missing from extend-include"]
 note = "pyproject.toml names bin/pins in [tool.ruff] extend-include."
 
 [[binding]]
@@ -36,17 +37,17 @@ checks = ["the `format` step of the `python` job in .github/workflows/self-test.
 [[binding]]
 rule = "PY-5"
 owners = ["pyproject.toml"]
-checks = ["the `types` step of the `python` job in .github/workflows/self-test.yml", "tests/test_python_files.py, which fails when a tracked Python script is missing from [tool.mypy] files"]
-note = "pyproject.toml names bin/pins and the tests in [tool.mypy] files, with check_untyped_defs = true."
+checks = ["the `types` step of the `python` job in .github/workflows/self-test.yml", "tests/test_python_files.py, which fails when a tracked Python script without a .py suffix is missing from [tool.mypy] files, or when a tracked .py file lies outside every folder that list names"]
+note = "pyproject.toml names bin/pins and the tests folder in [tool.mypy] files, with check_untyped_defs = true."
 
 [[binding]]
 rule = "PY-6"
-owners = ["tests/pins.sh", "tests/test_python_files.py"]
-checks = ["the `pins` job of .github/workflows/self-test.yml, which runs tests/pins.sh", "the `tests` step of the `python` job in .github/workflows/self-test.yml"]
-note = "tests/pins.sh tests bin/pins as a command, and pytest runs tests/test_python_files.py, on every pull request."
+owners = ["tests/pins.sh", "tests/test_ci_python.py", "tests/test_python_files.py"]
+checks = ["the `pins` job of .github/workflows/self-test.yml, which runs tests/pins.sh on the release .python-version names", "the `tests` step of the `python` job in .github/workflows/self-test.yml"]
+note = "tests/pins.sh tests bin/pins as a command, and pytest runs the Python tests under tests/, on every pull request. tests/test_ci_python.py fails when a job that runs Python does not install the release .python-version names first."
 
 [[decision]]
 id = "paths"
-requirement = "The maintained Python is bin/pins and tests/test_python_files.py. No folder is left out."
+requirement = "The maintained Python is bin/pins and the .py files under tests/. No folder is left out."
 reason = "They are the repository's only Python files."
 realizations = ["pyproject.toml"]

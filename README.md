@@ -38,7 +38,7 @@ baseline/
 └── nextest.toml               .config/nextest.toml
 templates/
 ├── ci.yml                     a GitHub Actions workflow that calls the shared lane and runs the advisory check
-├── dependabot.yml             weekly updates of every pin except the lane's commit, which moves by hand with standards.commit (BASE-26, BASE-58)
+├── dependabot.yml             weekly updates of every pin except the lane's commit, which moves by hand with standards.commit, and grouped security updates (BASE-26, BASE-58, REPO-2 to REPO-4)
 └── rust-toolchain.toml        an exact toolchain pin (BASE-58)
 examples/
 └── notekeeper.toml            a worked adoption map for a small CLI

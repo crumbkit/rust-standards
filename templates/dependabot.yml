@@ -1,7 +1,10 @@
-# Dependabot opens the weekly pull requests that move a project's pins
-# (BASE-26, BASE-58). Each ecosystem puts all its updates in one pull request. The
-# 7-day cooldown proposes a release only once it is 7 days old, so a release
-# that is yanked soon after publication is never proposed.
+# Dependabot opens the pull requests that move a project's pins (BASE-26,
+# BASE-58). Each ecosystem gets one grouped pull request a week for version
+# updates, and one grouped pull request for security updates as soon as an
+# alert is raised (crumbkit/standards repo-standards REPO-2 to REPO-4). The
+# 7-day cooldown proposes a release only once it is 7 days old; it does not
+# apply to security updates. GitHub offers no security updates for
+# rust-toolchain, so its entry has no security group.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -12,6 +15,9 @@ updates:
       default-days: 7
     groups:
       cargo:
+        patterns: ["*"]
+      cargo-security:
+        applies-to: security-updates
         patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
@@ -26,9 +32,15 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+      github-actions-security:
+        applies-to: security-updates
+        patterns: ["*"]
   - package-ecosystem: rust-toolchain
     directory: /
     schedule:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      rust-toolchain:
+        patterns: ["*"]

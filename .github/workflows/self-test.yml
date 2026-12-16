@@ -4,13 +4,19 @@
 # any project takes it. The rule-groups job checks that every rule in
 # profiles/*.md names a concern group from crumbkit/standards' groups.toml,
 # the pins job checks profiles/pins.toml, and the python job checks
-# bin/pins as crumbkit/python-standards requires.
+# bin/pins as crumbkit/python-standards requires. `compliance` uploads
+# trew's report of standards.toml from every run on main that is not a
+# pull request.
 name: self-test
 
 on:
   pull_request:
   push:
     branches: [main]
+  # The daily run uploads a report, so the compliance page never reads a
+  # report older than a day.
+  schedule:
+    - cron: "43 6 * * *"
   workflow_dispatch:
 
 # Each job grants only the permissions it needs.
@@ -66,6 +72,8 @@ jobs:
   # profiles/pins.toml, the BASE-58 pin that trew reads. It runs bin/pins
   # on the Python release .python-version names, as the python job does
   # (python-standards PY-1).
+  # tests/compliance-results.sh tests the script that the `results` job
+  # runs.
   pins:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -80,6 +88,8 @@ jobs:
           python-version-file: .python-version
       - name: pins
         run: sh tests/pins.sh
+      - name: compliance-results
+        run: sh tests/compliance-results.sh
 
   # crumbkit/python-standards' job (python-standards.toml), copied from its
   # templates/ci.yml at the commit the map names. It checks bin/pins and its
@@ -131,6 +141,62 @@ jobs:
     if: github.event_name == 'pull_request'
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
-    uses: crumbkit/trew/.github/workflows/compliance.yml@cd60456f7be7be10003c1bc1c2ecb1e9f4304a57 # v0.4.0
+    uses: crumbkit/trew/.github/workflows/compliance.yml@42f3f60ef38a177044b146f2f1d0aa82d0c546d6 # v0.6.0
     with:
       gate: true
+
+  # The results file of the suite `gates`, whose cases are the jobs above
+  # that test this repository, and of the python-standards rules that the
+  # `python` job checks. scripts/compliance-results.sh writes it from
+  # the jobs' results and `compliance` reports with it. It runs when a job
+  # fails too, so a failing job fails its case on the page. The results
+  # reach the script through env, so no expression is interpolated into a
+  # shell command.
+  results:
+    needs: [application, library, rule-groups, pins, python]
+    if: >-
+      !cancelled()
+      && github.event_name != 'pull_request'
+      && github.event_name != 'merge_group'
+      && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: results
+        env:
+          APPLICATION: ${{ needs.application.result }}
+          LIBRARY: ${{ needs.library.result }}
+          RULE_GROUPS: ${{ needs.rule-groups.result }}
+          PINS: ${{ needs.pins.result }}
+          PYTHON: ${{ needs.python.result }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          sh scripts/compliance-results.sh "application=$APPLICATION" "library=$LIBRARY" "rule-groups=$RULE_GROUPS" "pins=$PINS" "python=$PYTHON" > "$RUNNER_TEMP/results/gates.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compliance-results
+          path: ${{ runner.temp }}/results/gates.json
+          if-no-files-found: error
+
+  # trew's report of standards.toml, which compliance-site's
+  # `github-artifact` source reads as the artifact `compliance`. The
+  # reusable workflow runs `trew validate` and `trew report` with the
+  # results file of the `results` job, and uploads the report. It runs after
+  # `results` in every run on main that is not a pull request or the merge
+  # queue: a push, a run started by hand on main and the daily schedule.
+  # When `results` fails, it does not run. `trew report` exits with 0
+  # whatever state the rules are in, so the job fails only when
+  # standards.toml, the index or the results file is invalid.
+  compliance:
+    needs: [results]
+    if: ${{ !cancelled() && needs.results.result == 'success' }}
+    permissions:
+      contents: read # The reusable workflow's actions/checkout reads the repository.
+    uses: crumbkit/trew/.github/workflows/compliance.yml@42f3f60ef38a177044b146f2f1d0aa82d0c546d6 # v0.6.0
+    with:
+      results-artifact: compliance-results

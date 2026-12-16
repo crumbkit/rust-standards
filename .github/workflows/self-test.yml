@@ -3,7 +3,8 @@
 # application and once as a library, so a change to the lane runs here before
 # any project takes it. The rule-groups job checks that every rule in
 # profiles/*.md names a concern group from crumbkit/standards' groups.toml,
-# and the pins job checks profiles/pins.toml.
+# the pins job checks profiles/pins.toml, and the python job checks
+# bin/pins as crumbkit/python-standards requires.
 name: self-test
 
 on:
@@ -62,8 +63,9 @@ jobs:
         run: .standards/bin/rule-groups .
 
   # tests/pins.sh tests bin/pins against its fixtures and checks
-  # profiles/pins.toml, the BASE-58 pin that trew reads. The runner's
-  # python3 reads TOML with tomllib.
+  # profiles/pins.toml, the BASE-58 pin that trew reads. It runs bin/pins
+  # on the Python release .python-version names, as the python job does
+  # (python-standards PY-1).
   pins:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -73,8 +75,51 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
       - name: pins
         run: sh tests/pins.sh
+
+  # crumbkit/python-standards' job (python-standards.toml), copied from its
+  # templates/ci.yml at the commit the map names. It checks bin/pins and its
+  # Python test on the Python release .python-version names.
+  python:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    env:
+      # uv uses the Python that setup-python installs and never downloads
+      # another.
+      UV_PYTHON_DOWNLOADS: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # PY-1: the release .python-version names.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: .python-version
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.15"
+          enable-cache: false
+      # PY-2: uv.lock matches pyproject.toml.
+      - name: lock
+        run: uv lock --check
+      # PY-3
+      - name: lint
+        run: uv run --frozen ruff check
+      # PY-4
+      - name: format
+        run: uv run --frozen ruff format --check
+      # PY-5
+      - name: types
+        run: uv run --frozen mypy
+      # PY-6
+      - name: tests
+        run: uv run --frozen pytest
 
   # trew's judgement of standards.toml, whose one rule, REPO-1, holds each
   # AGENTS.md to at most 200 words (repo-standards.toml). The reusable

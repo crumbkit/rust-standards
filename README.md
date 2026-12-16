@@ -29,6 +29,7 @@ profiles/
 └── pins.toml                  where a project pins its language version (BASE-58), which trew reads
 bin/
 └── pins                       checks profiles/pins.toml, and judges its pins against a project with --project
+pyproject.toml                 the Python checks of bin/pins, which follow crumbkit/python-standards (python-standards.toml)
 baseline/
 ├── lints/base.toml            [workspace.lints] for every project
 ├── lints/library.toml         lints that the library profile adds
@@ -47,6 +48,7 @@ tests/
 ├── own-pins/                  projects that this repository's pins are judged against
 ├── pins/                      pins.toml fixtures for tests/pins.sh
 ├── pins.sh                    tests bin/pins and checks profiles/pins.toml
+├── test_python_files.py       checks that pyproject.toml names every Python script
 └── pins.expected              the pins this repository's pins.toml names
 ```
 

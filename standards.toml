@@ -13,3 +13,13 @@ set = "crumbkit/standards"
 [[adopt]]
 file = "repo-standards.toml"
 index = "standards/repo-standards.toml"
+
+# crumbkit/python-standards, which bin/pins and its two Python tests follow.
+# standards/python-standards.toml is its index, which trew v0.4.0's
+# scripts/write-index writes from the python-standards commit that
+# python-standards.toml names, with the crumbkit/standards commit of
+# standards/repo-standards.toml. trew judges its PY-1 pin in
+# .python-version.
+[[adopt]]
+file = "python-standards.toml"
+index = "standards/python-standards.toml"

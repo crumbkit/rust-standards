@@ -35,7 +35,7 @@ standard does not cover.
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| CLI-16 | `dependencies` | The program adopts crumbkit's standard. `crumbkit-standards.toml` at the project's root is a `crumbkit/adoption/v1` map whose `profiles` name the crumbkit crates that crumbkit's KIT-7 counts, read at the crumbkit release tag that the map's `standards.commit` names, as crumbkit's [docs/standards/adoption.md](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/adoption.md) describes. The project meets each rule of those profiles or records an exception for it in that map. crumbkit publishes its standard from 0.6.5, so a program on an older crumbkit takes 0.6.5 or later, or records an exception for CLI-16 in its `rust-standards.toml`. | `trew validate`, with the map adopted through `[[adopt]]` in `standards.toml`; KIT-7's comparison of the map's `profiles` with `cargo metadata` |
+| CLI-16 | `dependencies` | The program adopts crumbkit's standard. `crumbkit-standards.toml` at the project's root is a `crumbkit/adoption/v1` map whose `profiles` name the crumbkit crates that crumbkit's KIT-7 counts, read at the crumbkit release tag that the map's `standards.commit` names, as crumbkit's [docs/standards/adoption.md](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/adoption.md) describes. The project meets each rule of those profiles or records an exception for it in that map. crumbkit publishes its standard from 0.6.5, and its usage-log rules, KIT-8, KIT-USE-1 and KIT-USE-2, from 0.6.16, so a program on an older crumbkit takes 0.6.16 or later, or records an exception for CLI-16 in its `rust-standards.toml`. | `trew validate`, with the map adopted through `[[adopt]]` in `standards.toml`; KIT-7's comparison of the map's `profiles` with `cargo metadata` |
 
 ## test
 
@@ -46,7 +46,7 @@ standard does not cover.
 | CLI-4 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-4 of its `crumbkit` profile, and CLI-16 adopts it. | none |
 | CLI-5 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-5 of its `crumbkit` profile, and CLI-16 adopts it. | none |
 | CLI-6 | `testing` | Withdrawn. crumbkit's standard holds this rule as KIT-6 of its `crumbkit` profile, and CLI-16 adopts it. | none |
-| CLI-7 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-8 of its `crumbkit` profile and KIT-USE-1 and KIT-USE-2 of its `crumbkit-usage` profile, and CLI-16 adopts it. | none |
+| CLI-7 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-8 of its `crumbkit` profile and KIT-USE-1 and KIT-USE-2 of its `crumbkit-usage` profile from crumbkit 0.6.16, and CLI-16 adopts them. | none |
 | CLI-8 | `interface` | When standard output closes, such as under `head`, the program stops without a panic or an error message. Ctrl-C stops the program, removes any file it was partway through writing, and exits with code 130. | a test for each case |
 | CLI-11 | `interface` | Output is the same at a terminal and in a pipe. The exceptions are the ones that crumbkit's [OUTPUT-1](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/README.md) lists, such as colour, progress, prompts and the width of a text table. | a test that runs each example at a pseudo-terminal and in a pipe and compares the bytes |
 | CLI-12 | `interface` | Every prompt has a flag that answers it, such as `--yes`. Without a terminal on standard input, or with `--no-input`, a command that would prompt fails with a code that names the flag. | `check_effects`, and a test that runs each prompting command without a terminal |
@@ -83,4 +83,6 @@ standard does not cover.
   release tag holds the profiles of that release. A project that takes a
   crumbkit release takes its rules in the same change. CLI-2 to CLI-7 held
   copies of crumbkit's rules here, where a crumbkit release could not
-  update them.
+  update them. The minimum is 0.6.16 because that release is the first
+  whose standard holds the usage-log rules that replaced CLI-7, so a program
+  on an older crumbkit would have no usage-log rule.

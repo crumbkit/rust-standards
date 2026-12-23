@@ -1,0 +1,36 @@
+# rust-standards' own Python, which follows crumbkit/python-standards
+# (python-standards.toml): bin/pins and the tests that check its CI and
+# this file. It is templates/pyproject.toml of that standard, with this
+# repository's script and files.
+
+[project]
+name = "rust-standards"
+version = "0"
+requires-python = ">=3.15"
+
+[dependency-groups]
+dev = [
+  "mypy==2.4.1",
+  "pytest==9.2.0",
+  "pyyaml==6.0.5",
+  "ruff==0.17.7",
+  "types-pyyaml==6.0.12.20261206",
+]
+
+[tool.uv]
+package = false
+
+# Each Python script without a .py suffix. tests/test_python_files.py fails
+# when a tracked script with a Python shebang is missing from this list or
+# from [tool.mypy] files.
+[tool.ruff]
+extend-include = ["bin/pins"]
+
+# bin/pins and the tests folder. tests/test_python_files.py fails when a
+# tracked .py file lies outside every folder named here.
+[tool.mypy]
+files = ["bin/pins", "tests"]
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

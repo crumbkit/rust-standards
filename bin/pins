@@ -172,7 +172,10 @@ def problems(pin, groups):
 
 def release_pattern(release):
     """Turns a release shape into a regular expression."""
-    literal, shape = RELEASE.fullmatch(release).groups()
+    match = RELEASE.fullmatch(release)
+    if match is None:
+        raise ValueError(f"{release} is not a release shape")
+    literal, shape = match.groups()
     lead = f"(?:{re.escape(literal)})?" if literal else ""
     return lead + SHAPES[shape]
 
@@ -187,6 +190,7 @@ def judge(pin, project):
         return f"{name} cannot be read: {error}"
     release = release_pattern(pin["release"])
     if "key" in pin:
+        value: object
         try:
             value = tomllib.loads(text)
         except tomllib.TOMLDecodeError as error:
@@ -233,7 +237,7 @@ def load(standard):
     if not isinstance(pins, list) or not pins:
         print(f"pins: {path} has no [[pin]]", file=sys.stderr)
         sys.exit(1)
-    seen = {}
+    seen: dict[tuple[object, object], int] = {}
     for number, pin in enumerate(pins, start=1):
         if not isinstance(pin, dict):
             found = ["is not a table"]

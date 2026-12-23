@@ -1,0 +1,40 @@
+# rust-standards's own standards, which trew reads in the `standards` and
+# `compliance` jobs of .github/workflows/self-test.yml. `compliance` uploads trew's
+# report of this file from every run of self-test.yml on main that is not a pull
+# request. This repository holds a standard for other repositories and
+# adopts crumbkit/standards' repo-standards and crumbkit/python-standards
+# for itself.
+# https://github.com/crumbkit/trew/blob/v0.6.0/docs/standards-toml.md
+# describes this file and the index.
+schema = "trew/standards/v1"
+repository = "crumbkit/rust-standards"
+set = "crumbkit/standards"
+
+# crumbkit/standards' repo-standards, whose REPO-1 holds each AGENTS.md to
+# at most 200 words. standards/repo-standards.toml is its index, which
+# trew's scripts/write-index writes from crumbkit/standards' commit.
+[[adopt]]
+file = "repo-standards.toml"
+index = "standards/repo-standards.toml"
+
+# crumbkit/python-standards, which bin/pins and its two Python tests follow.
+# standards/python-standards.toml is its index, which trew v0.4.0's
+# scripts/write-index writes from the python-standards commit that
+# python-standards.toml names, with the crumbkit/standards commit of
+# standards/repo-standards.toml. trew judges its PY-1 pin in
+# .python-version.
+[[adopt]]
+file = "python-standards.toml"
+index = "standards/python-standards.toml"
+
+# The jobs of .github/workflows/self-test.yml that test this repository, as one
+# result, which the report counts in the concern group Tests, whose title
+# the python-standards index gives. CI's `results` job gives each case its
+# job's result through scripts/compliance-results.sh. A job that joins them
+# gets a case here, a name in the script's `jobs` and a place in the
+# `results` job's `needs`, and it runs on the daily schedule too, because
+# that run uploads a report.
+[[suite]]
+name = "gates"
+groups = ["testing"]
+cases = ["application", "library", "rule-groups", "pins", "python"]

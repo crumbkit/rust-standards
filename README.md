@@ -66,5 +66,7 @@ tests/
 - A project that adopts `cli` also adopts crumbkit's standard for the
   crumbkit crates that crumbkit's KIT-7 counts (CLI-16). crumbkit's standard
   holds the rules that come with its crates, such as `crumbkit::parse` and
-  failure codes, and ships with each crumbkit release from 0.6.5.
+  failure codes, and ships with each crumbkit release from 0.6.5. CLI-16
+  asks for crumbkit 0.6.16 or later, the first release whose standard holds
+  the usage-log rules.
 

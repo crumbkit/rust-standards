@@ -46,7 +46,7 @@ standard does not cover.
 | CLI-4 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-4 of its `crumbkit` profile, and CLI-16 adopts it. | none |
 | CLI-5 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-5 of its `crumbkit` profile, and CLI-16 adopts it. | none |
 | CLI-6 | `testing` | Withdrawn. crumbkit's standard holds this rule as KIT-6 of its `crumbkit` profile, and CLI-16 adopts it. | none |
-| CLI-7 | `interface` | The program keeps a crumbkit-usage log, started first in `main`, and mounts `self usage`. | a test that a run appends one line to a log in a temporary directory |
+| CLI-7 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-8 of its `crumbkit` profile and KIT-USE-1 and KIT-USE-2 of its `crumbkit-usage` profile, and CLI-16 adopts it. | none |
 | CLI-8 | `interface` | When standard output closes, such as under `head`, the program stops without a panic or an error message. Ctrl-C stops the program, removes any file it was partway through writing, and exits with code 130. | a test for each case |
 | CLI-11 | `interface` | Output is the same at a terminal and in a pipe. The exceptions are the ones that crumbkit's [OUTPUT-1](https://github.com/crumbkit/crumbkit/blob/main/docs/standards/README.md) lists, such as colour, progress, prompts and the width of a text table. | a test that runs each example at a pseudo-terminal and in a pipe and compares the bytes |
 | CLI-12 | `interface` | Every prompt has a flag that answers it, such as `--yes`. Without a terminal on standard input, or with `--no-input`, a command that would prompt fails with a code that names the flag. | `check_effects`, and a test that runs each prompting command without a terminal |
@@ -63,9 +63,6 @@ standard does not cover.
 
 ## Reasons
 
-- CLI-7: The usage log records the shape of each run, never the values the
-  caller typed, and shows where callers waste effort on the program's help or
-  on refused command lines.
 - CLI-8: A shell reports 130 for a program that Ctrl-C stopped, and scripts
   test for it. Rust ignores SIGPIPE, so a write to a closed pipe returns an
   error that `println!` turns into a panic.
@@ -84,6 +81,6 @@ standard does not cover.
   mounts both groups and is a working example.
 - CLI-16: crumbkit's rules change with crumbkit's crates, and each crumbkit
   release tag holds the profiles of that release. A project that takes a
-  crumbkit release takes its rules in the same change. CLI-2 to CLI-6 held
+  crumbkit release takes its rules in the same change. CLI-2 to CLI-7 held
   copies of crumbkit's rules here, where a crumbkit release could not
   update them.

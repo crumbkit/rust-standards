@@ -13,7 +13,7 @@ The rules are a draft. Nothing here is versioned or tagged yet.
 README.md                      what the standards are, this index and the profiles
 docs/
 ├── lanes.md                   the pull-request lane, and the scheduled and release checks
-└── rules.md                   check tiers, concern groups, version pins, where a rule applies, versions
+└── rules.md                   check tiers, concern groups, version pins, where a rule applies, versions, writing a limit
 .github/workflows/
 ├── rust-lane.yml              the shared pull-request lane that every project calls
 └── self-test.yml              runs rust-lane.yml on tests/fixture, checks each rule's group, runs the tests and uploads its compliance report

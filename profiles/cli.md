@@ -58,7 +58,7 @@ standard does not cover.
 
 | ID | Group | Rule | Where it applies |
 | --- | --- | --- | --- |
-| CLI-9 | `interface` | A command or flag has one spelling. A removed name stays as a hidden alias, or fails with a code that names its replacement. Help, the command reference and any agent skill change in the same pull request as the command. | `**` |
+| CLI-9 | `interface` | Withdrawn. No rule replaces it. A test that compares a command's stored help text shows a renamed command. | none |
 | CLI-10 | `security` | A secret is never a command-line argument. The program reads it from the environment, a file or a prompt. | `**/*.rs`, `**/*.sh`, `bin/**`, `scripts/**`, `**/Makefile`, `**/*.mk`, `**/[Jj]ustfile`, `**/.justfile`, `.github/workflows/**`, `**/Dockerfile*`, `**/*.md` |
 
 ## Reasons

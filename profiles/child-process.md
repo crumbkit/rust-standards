@@ -29,4 +29,4 @@ PROC-2's items:
 
 | ID | Group | Rule | Where it applies |
 | --- | --- | --- | --- |
-| PROC-3 | `security` | Never describe a deadline or an argument allowlist as isolation. A module that stops only its direct child, and not the child's descendants, says so. | `**/*.rs`, `**/*.md` |
+| PROC-3 | `security` | Withdrawn. No rule replaces it. | none |

@@ -131,6 +131,29 @@ reason = "The project had 31 wildcard arms on enums when it took this version."
 correction = "Fix the wildcard arms and set the lint back to deny."
 ```
 
+## Taking the version that withdraws review rules
+
+This version withdraws 21 rules that only a reviewer checked. It moves
+the content of four of them into rules that stay, and keeps one as advice
+for writing rules. A project takes it in a
+change of its own, by step 1 of the section above, and then moves each
+binding and exception of a withdrawn rule as the table says
+([docs/rules.md](docs/rules.md#versions)).
+
+| Withdrawn rule | What the project does with its bindings and exceptions |
+| --- | --- |
+| BASE-31, BASE-32 | moves them to BASE-42, which now holds both rules |
+| SVC-7 | moves them to BASE-34, which now holds the deadline of each outbound call and of a service's operations |
+| BASE-51 | moves a deadline binding to BASE-34, and a binding that names the HTTP client module to BASE-5 |
+| BASE-43 | moves them to BASE-57, when the value's state is known only at run time; deletes them otherwise |
+| BASE-55 | deletes them; [docs/rules.md](docs/rules.md#writing-a-limit) keeps its content as advice |
+| BASE-33, BASE-36 to BASE-41, BASE-46 to BASE-49, BASE-52, BASE-53, PROC-3, CLI-9 | deletes them |
+
+BASE-34 now holds SVC-7's rule that a service derives each deadline from
+the inbound request's deadline. BASE-57 no longer cites BASE-43, and its scope is the same. No rule
+gains a check that can fail the project's build, so taking this version
+changes no lint and no lane.
+
 ## The index
 
 A repository that writes this standard's index with trew's

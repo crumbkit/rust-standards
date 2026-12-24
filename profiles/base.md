@@ -64,31 +64,31 @@ Every project follows these rules.
 
 | ID | Group | Rule | Where it applies |
 | --- | --- | --- | --- |
-| BASE-31 | `types` | Give each domain meaning one type with one validation rule. Prefer a standard or library type to a new one. | `**/*.rs` |
-| BASE-32 | `types` | Parse input into its type once, where it enters the program. | `**/*.rs` |
-| BASE-33 | `testing` | Make policy testable without performing its effects. Put an effect behind a narrow trait only when a test double makes a meaningful test possible. | `**/*.rs` |
-| BASE-34 | `concurrency` | Give every read a size limit, every retry a count, and each operation one deadline that covers all its steps. | `**/*.rs`, `**/*.toml`, `**/*.yaml`, `**/*.yml`, `.github/workflows/**` |
+| BASE-31 | `types` | Withdrawn. BASE-42 holds its content. | none |
+| BASE-32 | `types` | Withdrawn. BASE-42 holds its content. | none |
+| BASE-33 | `testing` | Withdrawn. No rule replaces it. BASE-5 keeps each effect in its owning module. | none |
+| BASE-34 | `concurrency` | Give every read a size limit, every retry a count and a backoff, and each operation one deadline that covers all its steps. Each outbound call takes its timeout from what remains of that deadline. A call through a provider's SDK sets the SDK's timeout for the whole operation, including its retries, from what remains of the deadline. A service derives each operation's deadline from what remains of the inbound request's deadline. | `**/*.rs`, `**/*.toml`, `**/*.yaml`, `**/*.yml`, `.github/workflows/**` |
 | BASE-35 | `testing` | A test that involves time starts its deadline after its fixture is ready, injects the clock when it tests a deadline or expiry, and never compares `.elapsed()` with an upper bound. A test of a timed wait on a real event (BASE-11) triggers the event or the cancellation, and tests the timeout with a short configured value. It never waits out the full real timeout, so such a wait takes its timeout as a parameter or configuration value with the named constant as its default. | `**/*.rs` |
-| BASE-36 | `testing` | Name each test with a sentence that states the behaviour it checks. | `**/tests.rs`, `**/tests/**`, `**/benches/**` |
-| BASE-37 | `design` | A comment states an invariant, a limit or a reason, and never history. A deliberate shortcut carries a comment that says what it misses and what replaces it. | `**` |
-| BASE-38 | `design` | Add code only when removing code cannot make the change. Add an abstraction only when it removes two copies or another rule needs it. | `**` |
-| BASE-39 | `design` | Use a standard format or a maintained tool before writing a new one. | `**` |
-| BASE-40 | `build` | A new CI check names the failure it catches, why existing checks miss it, its lane and its cost. Prefer a type or compiler check to a text scan. | `**` |
-| BASE-41 | `design` | Documents describe current behaviour, and each fact has one home. Plans and logs go in the pull request. | `**/*.md`, `**/*.rs` |
-| BASE-42 | `types` | Once a value with an invariant has its type (BASE-31, BASE-32), every function inside the program takes that type, and the raw value appears only where the value leaves the program, such as in a request, a file or a message. The type keeps its fields private, and every way to build it, including `Deserialize`, goes through one checking constructor, for example with `#[serde(try_from = "String")]`. Use `TryFrom` or `FromStr` for a value from one input, and a named constructor such as `Range::new(start, end)` for a value built from several. Do not implement `Deref` to the raw value. A function that takes the raw value must check it again, and a missing check is a defect. | `**/*.rs` |
-| BASE-43 | `types` | Model steps that must run in order and hold several invariants, such as a protocol or a multi-stage request, as one type per state. A transition takes `self` and returns the next state, or an enum of the states it can reach, so a step out of order does not compile. A transition computes the next state from values and performs no effect; the caller performs each effect and passes its result to the next transition. Model a linear flow with few invariants as one type and plain functions. A value whose current state is known only at run time, so that one type per state cannot hold it, follows BASE-57. | `**/*.rs` |
+| BASE-36 | `testing` | Withdrawn. No rule replaces it. | none |
+| BASE-37 | `design` | Withdrawn. No rule replaces it. | none |
+| BASE-38 | `design` | Withdrawn. No rule replaces it. | none |
+| BASE-39 | `design` | Withdrawn. No rule replaces it. | none |
+| BASE-40 | `build` | Withdrawn. No rule replaces it. | none |
+| BASE-41 | `design` | Withdrawn. No rule replaces it. | none |
+| BASE-42 | `types` | Give each domain meaning one type with one validation rule, and prefer a standard or library type to a new one. Parse input into its type once, where it enters the program. Every function inside the program takes that type, and the raw value appears only where the value leaves the program, such as in a request, a file or a message. The type keeps its fields private, and every way to build it, including `Deserialize`, goes through one checking constructor, for example with `#[serde(try_from = "String")]`. Use `TryFrom` or `FromStr` for a value from one input, and a named constructor such as `Range::new(start, end)` for a value built from several. Do not implement `Deref` to the raw value. A function that takes the raw value must check it again, and a missing check is a defect. | `**/*.rs` |
+| BASE-43 | `types` | Withdrawn. BASE-57 holds the rule for state machines. | none |
 | BASE-44 | `errors` | Make each outcome the domain expects, such as a refusal or an empty result, a variant of the operation's outcome enum, carrying what explains it. Keep `Result::Err` for technical failures outside the domain's outcomes, such as an unreachable service or a malformed answer. A checking constructor's refusal (BASE-42) is its `Err`, and the operation that receives the raw value turns it into a variant when the domain expects invalid input. Do not use a general two-way type such as `Either` in place of the outcome enum. | `**/*.rs` |
 | BASE-45 | `types` | A type admits only the states the code handles. Where `bool` and `Option` fields can combine into a state the code cannot handle, such as two `Option`s of which exactly one is set, or where a `String` holds one of a few known values, use an enum with one variant per state that holds that state's data. | `**/*.rs` |
-| BASE-46 | `types` | Convert a typed value to another type through a conversion between the types, such as a `From` implementation, a `match`, or the target's checking constructor applied to the source's fields. Never format or serialize the whole value and parse the text as the other type. Where no other path exists, such as between two crates' types that share only a text form, return the parse's refusal as an error (BASE-4). | `**/*.rs` |
-| BASE-47 | `errors` | An error that wraps another keeps it as its `source()` and does not copy it into its message. Code either logs an error or returns it, never both. An error's `Display` text is lowercase and has no trailing full stop, as in std. | `**/*.rs` |
-| BASE-48 | `dependencies` | Enable only the dependency features the project uses. Set `default-features = false` when the default features pull in crates the project does not use. | `**/Cargo.toml` |
-| BASE-49 | `design` | Spell names out. Use an abbreviation only when it is common outside the project, such as `id`, `url` or `http`. A closure whose body is one expression may name a parameter with one letter, such as `\|e\| e.code()`. | `**/*.rs` |
+| BASE-46 | `types` | Withdrawn. No rule replaces it. BASE-4's lints catch a parse that can panic. | none |
+| BASE-47 | `errors` | Withdrawn. No rule replaces it. | none |
+| BASE-48 | `dependencies` | Withdrawn. No rule replaces it. | none |
+| BASE-49 | `design` | Withdrawn. No rule replaces it. | none |
 | BASE-50 | `concurrency` | Take each `std::sync` lock through one owning module, so the decision about poisoning has one home. The owner recovers a poisoned lock with `PoisonError::into_inner` only when the guarded data cannot be left half-changed: the lock guards `()`, or every write is one step. A comment at the recovery says which. A lock whose data holds an invariant across several steps turns poisoning into a typed error (BASE-7), and neither recovers nor panics. | `**/*.rs` |
-| BASE-51 | `effects` | Make every outbound HTTP call through one client module (BASE-5) that bounds each attempt by what remains of the operation's deadline (BASE-34) and resends only requests that are safe to resend. A server derives that deadline from its caller's (SVC-7). A call through a provider's SDK sets the SDK's timeout for the whole operation, including its retries, from what remains of the deadline. | `**/*.rs` |
-| BASE-52 | `design` | Every plan includes a module diagram. The diagram shows each module that the change adds or touches, marks which are new, and draws the dependencies between them, including dependencies the change adds or removes. It is written in a text format that renders where the plan is read, such as a Mermaid block in the pull request. | `**` |
-| BASE-53 | `testing` | Write the test first. A change starts with a test that fails for want of the behaviour, and a bug fix starts with a test that reproduces the bug. When no automated test can show the change, such as a change to a document's wording, the pull request says how it was checked. | `**` |
-| BASE-55 | `size` | Each limit names the ordered steps that give growth a place to go, each under its own looser limit: a document past its word budget splits into a tree of topic documents with a node cap; a slow job moves to a slower lane with a time cap; code past a size or complexity limit splits into modules or crates. Switching the limit off is never a step. The last step is always the owner's recorded decision to change or retire the limit. Set each threshold with a heuristic that can be rerun, measure it by activity in the governed scope instead of calendar time, and start with a lenient default until there is data. | `**` |
-| BASE-57 | `types` | This rule covers a value that moves between named states through defined events, whose current state is known only at run time, so that one type per state cannot hold it (BASE-43), and that has three or more states or data that differs by state. A plain data or configuration field that may hold any value at any time is outside this rule. A covered value holds its states in one enum, with each state's data in its variant (BASE-45). A transition is a method on the owning type that takes the current state, or `self`, and returns the next state or an enum of the states it can reach. The method performs no effect, and the caller passes each effect's result to the next transition (BASE-43). No code outside the owning module assigns the state field or constructs a state variant, and the module exposes the transitions. A match on the enum follows BASE-56. The owning module's doc comment holds a state table that names each state, event and next state, and a test covers each row. The table also names the crash points between states when the state outlives the process or spans an external effect. | `**/*.rs` |
+| BASE-51 | `effects` | Withdrawn. BASE-5 gives the network one owning module, and BASE-34 holds the deadline of each outbound call. | none |
+| BASE-52 | `design` | Withdrawn. No rule replaces it. | none |
+| BASE-53 | `testing` | Withdrawn. No rule replaces it. | none |
+| BASE-55 | `size` | Withdrawn. [docs/rules.md](../docs/rules.md#writing-a-limit) holds its content as advice for writing a limit. | none |
+| BASE-57 | `types` | This rule covers a value that moves between named states through defined events, whose current state is known only at run time, and that has three or more states or data that differs by state. A plain data or configuration field that may hold any value at any time is outside this rule. A covered value holds its states in one enum, with each state's data in its variant (BASE-45). A transition is a method on the owning type that takes the current state, or `self`, and returns the next state or an enum of the states it can reach. The method computes the next state from values and performs no effect; the caller performs each effect and passes its result to the next transition. No code outside the owning module assigns the state field or constructs a state variant, and the module exposes the transitions. A match on the enum follows BASE-56. The owning module's doc comment holds a state table that names each state, event and next state, and a test covers each row. The table also names the crash points between states when the state outlives the process or spans an external effect. | `**/*.rs` |
 
 ## Reasons
 
@@ -106,7 +106,7 @@ Every project follows these rules.
 - BASE-12: An `as` cast truncates, wraps or rounds silently, so an
   out-of-range length or price becomes a wrong value instead of an error.
   `as_conversions` is not enabled, because it also flags lossless casts.
-- BASE-13 to BASE-16, BASE-49 and BASE-50 draw on Google's Rust style guide
+- BASE-13 to BASE-16 and BASE-50 draw on Google's Rust style guide
   (<https://google.github.io/styleguide/rustguide.html>). BASE-50 relaxes the
   guide's rule never to take data out of a poisoned mutex.
 - BASE-13: A glob import hides where a name comes from, and a name added
@@ -137,13 +137,11 @@ Every project follows these rules.
   list, so a later advisory can be matched against binaries already shipped.
 - BASE-35: A test that compares elapsed time with an upper bound fails under
   load.
-- BASE-42, BASE-43 and BASE-44 follow the experience report "Functional State
-  Machines in Rust: Typestate and Newtype Patterns"
+- BASE-42, BASE-44 and BASE-57 follow the experience report "Functional
+  State Machines in Rust: Typestate and Newtype Patterns"
   (doi:10.1145/3830438.3830958). In that report a newtype that was built once
   and taken everywhere removed invalid states cheaply, and a function that
-  took the raw value lost the guarantee. A type per state removed
-  out-of-order faults and made each step testable with fewer mocks, but added
-  boilerplate for linear flows. The report recommends effect-free
+  took the raw value lost the guarantee. The report recommends effect-free
   transitions, named outcome variants over a generic `Either`, and `TryFrom`
   for construction. It also suggests `Deref` to ease adoption, which BASE-42
   rejects because `Deref` lets raw-value signatures accept the type without a
@@ -152,28 +150,10 @@ Every project follows these rules.
   unrepresentable" ("Effective ML Revisited", 2011). The compiler checks that
   a `match` on an enum handles every variant, and nothing checks a field
   combination.
-- BASE-46: Clippy cannot see a value written as text and parsed back. The
-  parse needs an `expect` or an error path, so a change to either type's rule
-  panics or fails at run time where a direct conversion would fail to
-  compile.
-- BASE-47: A copied source loses its type, so a caller cannot match on it.
-  An error that is both logged and returned is logged again by every caller
-  that handles it.
 - BASE-50: BASE-27 keeps `panic = "unwind"`, so a thread that panics while
   it holds a `std::sync` lock poisons the lock for the other threads. A write
   that the panic interrupted can leave the data broken. `tokio::sync` locks
   do not poison.
-- BASE-51: A client built directly on an HTTP crate usually sets its own
-  timeout per attempt and its own retries. A per-attempt timeout can outlast
-  the caller's whole deadline, attempts in series add up, and an immediate
-  retry can repeat a request whose action is not idempotent.
-- BASE-52: A module diagram shows the shape of a change before any code is
-  read. A reviewer sees a new dependency cycle, a module that gains too many
-  responsibilities, or a change that reaches further than its description
-  says.
-- BASE-53: A test written after the code tends to check what the code does,
-  and a test that has never failed may not be able to fail. A test that
-  fails first shows that it detects the missing behaviour.
 - BASE-54: A random seed lets a pull request fail on a case that its change
   did not cause, and a passing run says nothing about the next one.
   Persistence files are written where the test ran and are not committed, so

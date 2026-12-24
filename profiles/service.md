@@ -25,7 +25,7 @@ A project adopts this profile when it serves network traffic.
 
 | ID | Group | Rule | Where it applies |
 | --- | --- | --- | --- |
-| SVC-7 | `concurrency` | Each outbound call takes its timeout from what remains of the inbound request's deadline. A retry has a count and backs off. | `**/*.rs`, `**/*.toml`, `**/*.yaml`, `**/*.yml` |
+| SVC-7 | `concurrency` | Withdrawn. BASE-34 holds its content. | none |
 | SVC-8 | `concurrency` | No async task makes a blocking call. Blocking work runs through `spawn_blocking` in the task owner (SVC-1) or through the owner of its effect (BASE-5). Every channel and queue is bounded. A future used in `select!` is cancel-safe, or a comment says why it need not be. | `**/*.rs` |
 | SVC-9 | `effects` | Log through `tracing`, with each value as a structured field. Each request has a span that holds its ID. Every `#[instrument]` attribute uses `skip_all` and names the fields it records. A service whose deployment collects metrics exports request rate, error count and latency. | `**/*.rs` |
 
@@ -49,15 +49,13 @@ A project adopts this profile when it serves network traffic.
   operation twice. A key that holds a secret or personal data leaks it into
   every log line that records the key. Echoing a refused key copies
   untrusted text into logs and responses.
-- SVC-12: BASE-5 already gives the network one owner, and BASE-51 gives
-  outbound HTTP one client. SVC-12 adds two requirements: callers use
-  operations named for access patterns, and a dependency check holds across
-  crates.
+- SVC-12: BASE-5 already gives the network one owner. SVC-12 adds two
+  requirements: callers use operations named for access patterns, and a
+  dependency check holds across crates.
   When each caller builds its own requests, a change to the store's key
   layout must find every caller, and the store's access patterns are known
   only by reading all the code. The owner's typed operations list every
-  access pattern in one place, and a test double can replace them
-  (BASE-33). A crate that depends on the SDK crate directly can call it
+  access pattern in one place, and a test double can replace them. A crate that depends on the SDK crate directly can call it
   without crossing the owner, and a per-crate lint table does not see that
   dependency, so `cargo deny` checks it.
 - SVC-11: A filter that each query adds by hand is missed in one query

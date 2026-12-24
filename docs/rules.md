@@ -20,18 +20,18 @@ Every rule names its check. The tiers run from cheapest to most expensive.
 
 - A rule uses the cheapest tier that can check it.
 - A `review` rule moves to a cheaper tier as soon as a tool can check it.
-- The drift check is `bin/drift`, a Python command in this repository. It
-  compares a project's files with the baseline of the version that the
-  project's map names, and with the map itself. Each step of the command
-  checks one rule, or the drift half of a rule whose Check cell also names
-  review. [rust-lane.yml](../.github/workflows/rust-lane.yml) downloads the
-  command from the commit that the map names and runs it after `format`, so
-  a new version of the check never changes another project's result. The
-  download is tried three times, and the step fails when every try fails.
-- A reviewer checks a `drift` rule against the project's files until
-  `bin/drift` has a step for it. That step's name then replaces `drift` in
-  the rule's Check cell. Until the command's first step is added, the
-  command is not in this repository and the lane does not run it.
+- No drift check ships yet, so a reviewer checks each `drift` rule against
+  the project's files. The drift check will be `bin/drift`, a Python command
+  in this repository. It will compare a project's files with the baseline of
+  the version that the project's map names, and with the map itself. Each
+  step of the command will check one rule, or the drift half of a rule whose
+  Check cell also names review. When a step is added for a rule, that step's
+  name will replace `drift` in the rule's Check cell.
+  [rust-lane.yml](../.github/workflows/rust-lane.yml) will download the
+  command from the commit that the map names and will run it after
+  `format`, so a new version of the check never changes another project's
+  result. The download will be tried three times, and the step will fail
+  when every try fails.
 
 ## Concern groups
 

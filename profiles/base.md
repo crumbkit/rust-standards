@@ -67,7 +67,7 @@ Every project follows these rules.
 | BASE-31 | `types` | Withdrawn. BASE-42 holds its content. | none |
 | BASE-32 | `types` | Withdrawn. BASE-42 holds its content. | none |
 | BASE-33 | `testing` | Withdrawn. No rule replaces it. BASE-5 keeps each effect in its owning module. | none |
-| BASE-34 | `concurrency` | Give every read a size limit, every retry a count and a backoff, and each operation one deadline that covers all its steps. Each outbound call takes its timeout from what remains of that deadline. A call through a provider's SDK sets the SDK's timeout for the whole operation, including its retries, from what remains of the deadline. A service derives each operation's deadline from what remains of the inbound request's deadline. | `**/*.rs`, `**/*.toml`, `**/*.yaml`, `**/*.yml`, `.github/workflows/**` |
+| BASE-34 | `concurrency` | Give every read a size limit, every retry a count and a backoff, and each operation one deadline that covers all its steps. Each attempt of an outbound call takes its timeout from what remains of that deadline. Resend only requests that are safe to resend. A call through a provider's SDK sets the SDK's timeout for the whole operation, including its retries, from what remains of the deadline. A service derives each operation's deadline from what remains of the inbound request's deadline. | `**/*.rs`, `**/*.toml`, `**/*.yaml`, `**/*.yml`, `.github/workflows/**` |
 | BASE-35 | `testing` | A test that involves time starts its deadline after its fixture is ready, injects the clock when it tests a deadline or expiry, and never compares `.elapsed()` with an upper bound. A test of a timed wait on a real event (BASE-11) triggers the event or the cancellation, and tests the timeout with a short configured value. It never waits out the full real timeout, so such a wait takes its timeout as a parameter or configuration value with the named constant as its default. | `**/*.rs` |
 | BASE-36 | `testing` | Withdrawn. No rule replaces it. | none |
 | BASE-37 | `design` | Withdrawn. No rule replaces it. | none |
@@ -84,7 +84,7 @@ Every project follows these rules.
 | BASE-48 | `dependencies` | Withdrawn. No rule replaces it. | none |
 | BASE-49 | `design` | Withdrawn. No rule replaces it. | none |
 | BASE-50 | `concurrency` | Take each `std::sync` lock through one owning module, so the decision about poisoning has one home. The owner recovers a poisoned lock with `PoisonError::into_inner` only when the guarded data cannot be left half-changed: the lock guards `()`, or every write is one step. A comment at the recovery says which. A lock whose data holds an invariant across several steps turns poisoning into a typed error (BASE-7), and neither recovers nor panics. | `**/*.rs` |
-| BASE-51 | `effects` | Withdrawn. BASE-5 gives the network one owning module, and BASE-34 holds the deadline of each outbound call. | none |
+| BASE-51 | `effects` | Withdrawn. BASE-5 gives the network one owning module, and BASE-34 holds the deadline of each outbound call and the rule that only requests safe to resend are resent. | none |
 | BASE-52 | `design` | Withdrawn. No rule replaces it. | none |
 | BASE-53 | `testing` | Withdrawn. No rule replaces it. | none |
 | BASE-55 | `size` | Withdrawn. [docs/rules.md](../docs/rules.md#writing-a-limit) holds its content as advice for writing a limit. | none |
@@ -135,6 +135,9 @@ Every project follows these rules.
   main.
 - BASE-30: Scanners such as `cargo audit bin` read the recorded dependency
   list, so a later advisory can be matched against binaries already shipped.
+- BASE-34: A per-attempt timeout can outlast the caller's whole deadline,
+  attempts in series add up, and an immediate retry can repeat a request
+  whose action is not idempotent.
 - BASE-35: A test that compares elapsed time with an upper bound fails under
   load.
 - BASE-42, BASE-44 and BASE-57 follow the experience report "Functional

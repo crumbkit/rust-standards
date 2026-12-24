@@ -144,7 +144,7 @@ binding and exception of a withdrawn rule as the table says
 | --- | --- |
 | BASE-31, BASE-32 | moves them to BASE-42, which now holds both rules |
 | SVC-7 | moves them to BASE-34, which now holds the deadline of each outbound call and of a service's operations |
-| BASE-51 | moves a deadline binding to BASE-34, and a binding that names the HTTP client module to BASE-5 |
+| BASE-51 | moves a deadline binding and a resend binding to BASE-34, and a binding that names the HTTP client module to BASE-5 |
 | BASE-43 | moves them to BASE-57, when the value's state is known only at run time; deletes them otherwise |
 | BASE-55 | deletes them; [docs/rules.md](docs/rules.md#writing-a-limit) keeps its content as advice |
 | BASE-33, BASE-36 to BASE-41, BASE-46 to BASE-49, BASE-52, BASE-53, PROC-3, CLI-9 | deletes them |

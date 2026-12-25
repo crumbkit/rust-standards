@@ -1,0 +1,399 @@
+#!/usr/bin/env python3
+"""Usage: drift [--map <file>] [<dir>]
+
+Compares a project's files with this standard's drift rules, and with the
+project's adoption map. <dir> is the Cargo workspace's folder, the current
+folder unless given. The map is <dir>/rust-standards.toml unless --map
+names another file. rust-lane.yml downloads this script from the commit
+that the map names and runs it after `format`.
+
+The files are those git tracks or would add under <dir>, so a file git
+ignores, such as target/, is never read. Each step checks one rule, or the
+drift half of a rule whose Check cell also names review:
+
+  test-layout         BASE-22  under a src/ folder, #[cfg(test)] stands only
+                               on a `mod name;` declaration
+  dependency-reasons  BASE-23  every dependency in every Cargo.toml that
+                               states a version or a git source has a
+                               comment line above it
+  proptest-seed       BASE-54  when Cargo.lock holds proptest, [env] in
+                               .cargo/config.toml sets PROPTEST_RNG_SEED
+                               and PROPTEST_DISABLE_FAILURE_PERSISTENCE
+  feature-table       LIB-6    `default` in [features] is empty, and every
+                               other feature has a comment line above it
+  elapsed-bound       BASE-35  no test file compares .elapsed() with an upper
+                               bound: `t.elapsed() < d` or `d > t.elapsed()`
+  instrument          SVC-9    every #[instrument] attribute names skip_all
+  lanes-decision      BASE-25  the map has a `lanes` decision, none of
+                               whose four fields is empty
+  lockfile-edition    BASE-26  git tracks Cargo.lock, and every package
+                               uses edition 2024
+  release-profile     BASE-27  the root Cargo.toml's [profile.release] sets
+                               overflow-checks = true, and panic is unwind
+  toolchain           BASE-58  rust-toolchain.toml, beside the map, names an
+                               exact release such as 1.99.1
+
+`feature-table` runs only when the map's profiles include "library", and
+`instrument` only when they include "service". A test file is a file named
+tests.rs or a file under a tests/ or benches/ folder. The scans read lines
+of text, so a comparison split over two lines is not found. An exception in
+the map skips the paths it lists, relative to the map's folder, for its
+rule; a path ending in / covers every file under that folder.
+
+Prints "ok   <step> <rule>" or "FAIL <step> <rule>" for each step, with
+each problem as "<path>:<line>: <problem>" under a failing step. Exits 0
+when every step passes, 1 when a step fails, and 2 when the map or the
+folder cannot be read.
+"""
+
+import re
+import subprocess
+import sys
+import tomllib
+from collections.abc import Callable, Iterator
+from pathlib import Path, PurePosixPath
+
+Problem = tuple[str, int | None, str]
+
+CFG_TEST = re.compile(r"^\s*#\[cfg\(test\)\]\s*(.*)$")
+MOD_DECLARATION = re.compile(r"^\s*(pub(\([^)]*\))?\s+)?mod\s+\w+\s*;")
+ATTRIBUTE_LINE = re.compile(r"^\s*#\[.*\]\s*$")
+SECTION = re.compile(r"^\s*\[\s*([^\[\]]+?)\s*\]\s*(#.*)?$")
+DEPENDENCY_TABLE = re.compile(
+    r"^(?:workspace\.|target\..+\.)?(?:dev-|build-)?dependencies(?:\.(.+))?$"
+)
+KEY_LINE = re.compile(
+    r"^\s*([A-Za-z0-9_\-]+|\"[^\"]+\")(\.[A-Za-z0-9_\-.]+)?\s*=\s*(.*)$"
+)
+STATES_SOURCE = re.compile(r"^\"|\bversion\s*=|\bgit\s*=")
+UPPER_BOUND = re.compile(
+    r"\.elapsed\(\)(?:\??\.\w+\([^()]*\))*\??\s*<(?!<)"
+    r"|(?<![=\-<>])>=?\s*[\w.:&*]*(?:\([^()]*\))?[\w.:]*\.elapsed\(\)"
+)
+INSTRUMENT = re.compile(r"#\[\s*(?:tracing::)?instrument\b")
+RELEASE = re.compile(r"^\d+\.\d+\.\d+$")
+LANES_FIELDS = ("requirement", "purpose", "realizations")
+WHY = "has no comment line above it that says why the project needs it"
+NOT_MOD = "#[cfg(test)] stands on something other than `mod name;`; move the tests"
+ELAPSED = "compares .elapsed() with an upper bound; inject the clock instead"
+
+
+class Unreadable(Exception):
+    """The map or the project's folder cannot be read."""
+
+
+class Project:
+    """The files of one project and its adoption map."""
+
+    def __init__(self, root: Path, map_path: Path) -> None:
+        self.root = root
+        self.map_path = map_path
+        try:
+            self.map = tomllib.loads(map_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+            raise Unreadable(f"cannot read the map {map_path}: {error}") from error
+        profiles = self.map.get("profiles", [])
+        self.profiles = {p for p in profiles if isinstance(p, str)}
+        self.files = git_files(root, "--cached", "--others", "--exclude-standard")
+        self.tracked = git_files(root, "--cached")
+
+    def named(self, name: str) -> list[str]:
+        return [f for f in self.files if PurePosixPath(f).name == name]
+
+    def lines(self, path: str) -> list[str]:
+        try:
+            return (self.root / path).read_text(encoding="utf-8").splitlines()
+        except (OSError, UnicodeDecodeError):
+            return []
+
+    def toml(self, path: Path) -> dict:
+        try:
+            return tomllib.loads(path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+            return {}
+
+    def shown(self, path: Path) -> str:
+        try:
+            return path.relative_to(self.root).as_posix()
+        except ValueError:
+            return str(path)
+
+    def excepted(self, rule: str, path: str) -> bool:
+        """Reports whether an exception of the map for `rule` covers `path`,
+        which is relative to the project's folder."""
+        try:
+            relative = (
+                (self.root / path).resolve().relative_to(self.map_path.parent.resolve())
+            )
+        except ValueError:
+            return False
+        name = relative.as_posix()
+        for exception in self.map.get("exception", []):
+            if not isinstance(exception, dict) or exception.get("rule") != rule:
+                continue
+            for listed in exception.get("paths", []):
+                if name == listed or (
+                    str(listed)[-1:] == "/" and name.startswith(listed)
+                ):
+                    return True
+        return False
+
+
+def git_files(root: Path, *options: str) -> list[str]:
+    try:
+        result = subprocess.run(
+            ["git", "ls-files", "-z", *options],
+            cwd=root,
+            capture_output=True,
+            check=False,
+        )
+    except OSError as error:
+        raise Unreadable(f"cannot run git in {root}: {error}") from error
+    if result.returncode != 0:
+        message = result.stderr.decode(errors="replace").strip()
+        raise Unreadable(f"git cannot list the files of {root}: {message}")
+    return sorted({n for n in result.stdout.decode().split("\0") if n})
+
+
+def is_test_file(path: str) -> bool:
+    parts = PurePosixPath(path).parts
+    return parts[-1] == "tests.rs" or "tests" in parts[:-1] or "benches" in parts[:-1]
+
+
+def code_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
+    """Yields each line with its number, leaving out comment lines."""
+    for number, line in enumerate(lines, 1):
+        if not line.lstrip().startswith("//"):
+            yield number, line
+
+
+def test_layout(project: Project) -> Iterator[Problem]:
+    for path in project.files:
+        if not path.endswith(".rs") or "src" not in PurePosixPath(path).parts[:-1]:
+            continue
+        lines = project.lines(path)
+        for index, line in enumerate(lines):
+            match = CFG_TEST.match(line)
+            if not match:
+                continue
+            following = [match.group(1)] + lines[index + 1 :]
+            item = next(
+                (
+                    text
+                    for text in following
+                    if text.strip()
+                    and not text.lstrip().startswith("//")
+                    and not ATTRIBUTE_LINE.match(text)
+                ),
+                "",
+            )
+            if not MOD_DECLARATION.match(item):
+                yield path, index + 1, NOT_MOD
+
+
+def sections(lines: list[str]) -> Iterator[tuple[str, int, list[tuple[int, str]]]]:
+    """Yields each table's name, the number of its header line (0 for the
+    lines before the first header) and its other lines with numbers."""
+    name, start, body = "", 0, list[tuple[int, str]]()
+    for number, line in enumerate(lines, 1):
+        match = SECTION.match(line)
+        if match and not line.lstrip().startswith("[["):
+            yield name, start, body
+            name, start, body = match.group(1).replace(" ", ""), number, []
+        else:
+            body.append((number, line))
+    yield name, start, body
+
+
+def comment_above(lines: list[str], number: int) -> bool:
+    """Reports whether the last non-blank line before line `number` is a
+    comment."""
+    for line in reversed(lines[: number - 1]):
+        if line.strip():
+            return line.lstrip().startswith("#")
+    return False
+
+
+def dependency_reasons(project: Project) -> Iterator[Problem]:
+    for path in project.named("Cargo.toml"):
+        lines = project.lines(path)
+        for name, start, body in sections(lines):
+            table = DEPENDENCY_TABLE.match(name)
+            if not table:
+                continue
+            if table.group(1):
+                keys = "\n".join(line for _, line in body)
+                states = re.search(r"^\s*(version|git)\s*=", keys, re.MULTILINE)
+                if states and not comment_above(lines, start):
+                    yield path, start, f"{table.group(1)} {WHY}"
+                continue
+            for number, line in body:
+                entry = KEY_LINE.match(line)
+                if not entry:
+                    continue
+                subkey, value = entry.group(2) or "", entry.group(3)
+                if subkey:
+                    sourced = subkey in (".version", ".git")
+                else:
+                    sourced = bool(STATES_SOURCE.search(value))
+                if sourced and not comment_above(lines, number):
+                    yield path, number, f"{entry.group(1)} {WHY}"
+
+
+def proptest_seed(project: Project) -> Iterator[Problem]:
+    lock = project.toml(project.root / "Cargo.lock")
+    packages = lock.get("package", [])
+    if not any(isinstance(p, dict) and p.get("name") == "proptest" for p in packages):
+        return
+    config = project.root / ".cargo" / "config.toml"
+    env = project.toml(config).get("env", {})
+    for name in ("PROPTEST_RNG_SEED", "PROPTEST_DISABLE_FAILURE_PERSISTENCE"):
+        if not isinstance(env, dict) or name not in env:
+            yield project.shown(config), None, f"proptest is locked; [env] lacks {name}"
+
+
+def feature_table(project: Project) -> Iterator[Problem]:
+    for path in project.named("Cargo.toml"):
+        lines = project.lines(path)
+        for name, _, body in sections(lines):
+            if name != "features":
+                continue
+            for number, line in body:
+                entry = KEY_LINE.match(line)
+                if not entry:
+                    continue
+                if entry.group(1) == "default":
+                    if not re.match(r"^\[\s*\]", entry.group(3)):
+                        yield path, number, "a feature is on by default"
+                elif not comment_above(lines, number):
+                    yield (
+                        path,
+                        number,
+                        f"{entry.group(1)} has no comment saying what it adds",
+                    )
+
+
+def elapsed_bound(project: Project) -> Iterator[Problem]:
+    for path in project.files:
+        if not path.endswith(".rs") or not is_test_file(path):
+            continue
+        for number, line in code_lines(project.lines(path)):
+            if UPPER_BOUND.search(line):
+                yield path, number, ELAPSED
+
+
+def instrument(project: Project) -> Iterator[Problem]:
+    for path in project.files:
+        if not path.endswith(".rs"):
+            continue
+        lines = project.lines(path)
+        for number, line in code_lines(lines):
+            match = INSTRUMENT.search(line)
+            if not match:
+                continue
+            text = line[match.start() :]
+            for part in lines[number : number + 50]:
+                if text.count("[") <= text.count("]"):
+                    break
+                text += part
+            if not re.search(r"\bskip_all\b", text):
+                yield path, number, "#[instrument] does not name skip_all"
+
+
+def lanes_decision(project: Project) -> Iterator[Problem]:
+    shown = project.shown(project.map_path)
+    decisions = [
+        d
+        for d in project.map.get("decision", [])
+        if isinstance(d, dict) and d.get("id") == "lanes"
+    ]
+    if not decisions:
+        yield shown, None, "the map has no `lanes` decision"
+        return
+    for field in LANES_FIELDS:
+        if not decisions[0].get(field):
+            yield shown, None, f"the `lanes` decision's {field} is empty"
+
+
+def lockfile_edition(project: Project) -> Iterator[Problem]:
+    if "Cargo.lock" not in project.tracked:
+        yield "Cargo.lock", None, "git does not track Cargo.lock; commit it"
+    root = project.toml(project.root / "Cargo.toml")
+    inherited = root.get("workspace", {}).get("package", {}).get("edition")
+    for path in project.named("Cargo.toml"):
+        package = project.toml(project.root / path).get("package")
+        if not isinstance(package, dict):
+            continue
+        edition = package.get("edition")
+        if isinstance(edition, dict) and edition.get("workspace") is True:
+            edition = inherited
+        if edition != "2024":
+            yield path, None, f"edition is {edition or 'not set'}, expected 2024"
+
+
+def release_profile(project: Project) -> Iterator[Problem]:
+    root = project.toml(project.root / "Cargo.toml")
+    release = root.get("profile", {}).get("release", {})
+    if release.get("overflow-checks") is not True:
+        yield "Cargo.toml", None, "[profile.release] lacks overflow-checks = true"
+    if (panic := release.get("panic", "unwind")) != "unwind":
+        yield "Cargo.toml", None, f"[profile.release] sets panic = {panic!r}"
+
+
+def toolchain(project: Project) -> Iterator[Problem]:
+    path = project.map_path.parent / "rust-toolchain.toml"
+    channel = project.toml(path).get("toolchain", {}).get("channel")
+    if not isinstance(channel, str) or not RELEASE.match(channel):
+        yield project.shown(path), None, f"channel {channel!r} is no exact release"
+
+
+Step = tuple[str, str, str, Callable[[Project], Iterator[Problem]]]
+STEPS: list[Step] = [
+    ("test-layout", "BASE-22", "base", test_layout),
+    ("dependency-reasons", "BASE-23", "base", dependency_reasons),
+    ("proptest-seed", "BASE-54", "base", proptest_seed),
+    ("feature-table", "LIB-6", "library", feature_table),
+    ("elapsed-bound", "BASE-35", "base", elapsed_bound),
+    ("instrument", "SVC-9", "service", instrument),
+    ("lanes-decision", "BASE-25", "base", lanes_decision),
+    ("lockfile-edition", "BASE-26", "base", lockfile_edition),
+    ("release-profile", "BASE-27", "base", release_profile),
+    ("toolchain", "BASE-58", "base", toolchain),
+]
+
+
+def run(project: Project) -> bool:
+    passed = True
+    for name, rule, profile, step in STEPS:
+        if profile != "base" and profile not in project.profiles:
+            continue
+        problems = [p for p in step(project) if not project.excepted(rule, p[0])]
+        print(f"{'FAIL' if problems else 'ok  '} {name} {rule}")
+        for path, line, problem in problems:
+            where = f"{path}:{line}" if line else path
+            print(f"  {where}: {problem}")
+        passed = passed and not problems
+    return passed
+
+
+def main(arguments: list[str]) -> int:
+    map_option: str | None = None
+    if arguments[:1] == ["--map"] and len(arguments) >= 2:
+        map_option, arguments = arguments[1], arguments[2:]
+    if len(arguments) > 1 or any(a.startswith("-") for a in arguments):
+        print(__doc__.splitlines()[0], file=sys.stderr)
+        return 2
+    root = Path(arguments[0] if arguments else ".").resolve()
+    map_path = (
+        Path(map_option).resolve() if map_option else root / "rust-standards.toml"
+    )
+    try:
+        project = Project(root, map_path)
+    except Unreadable as error:
+        print(f"drift: {error}", file=sys.stderr)
+        return 2
+    return 0 if run(project) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

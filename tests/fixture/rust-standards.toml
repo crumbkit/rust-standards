@@ -1,0 +1,13 @@
+# The fixture's adoption map, which the self-test passes to the lane's
+# `drift` step for the fixture and for each copy in tests/faults. The
+# commit is never downloaded, because the self-test runs this checkout's
+# bin/drift.
+schema = "rust-standards/adoption/v1"
+standards = { version = "draft", commit = "0000000000000000000000000000000000000000" }
+profiles = ["base", "library", "service"]
+
+[[decision]]
+id = "lanes"
+requirement = "Lane: the `application` and `library` jobs of .github/workflows/self-test.yml, on each pull request and each push to main. Their budget is ten minutes."
+purpose = "The self-test runs the shared lane on the fixture before any project takes a change to it."
+realizations = [".github/workflows/self-test.yml"]

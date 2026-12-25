@@ -50,7 +50,8 @@ A project adopts this profile when it serves network traffic.
   formatted into the message text cannot. Without `skip_all`,
   `#[instrument]` records every argument with its `Debug` form, so a new
   argument that holds a secret or a personal value reaches the trace without
-  any change to the attribute.
+  any change to the attribute. The `instrument` step of bin/drift checks
+  only that each `#[instrument]` names `skip_all`.
 - SVC-10: A key that changes between retries makes the server run the
   operation twice. A key that holds a secret or personal data leaks it into
   every log line that records the key. Echoing a refused key copies

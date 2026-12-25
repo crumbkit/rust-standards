@@ -23,7 +23,7 @@ A project adopts this profile when other crates depend on it.
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| LIB-6 | `interface` | No feature is on by default, and each feature has a comment line that says what it adds. | drift |
+| LIB-6 | `interface` | No feature is on by default, and each feature has a comment line that says what it adds. | `feature-table` in bin/drift |
 
 ## release
 

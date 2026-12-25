@@ -201,6 +201,18 @@ by step 1 of the section above, and in the same change:
 The new profile changes the key of the lane's dependency cache, so the
 project's runs miss the cache until main writes a new entry.
 
+## Taking the version that runs the drift check
+
+This version adds the lane's `drift` step, which runs
+[bin/drift](bin/drift) and can fail the project's pull requests
+([docs/lanes.md](docs/lanes.md)). The step reads `rust-standards.toml` at
+the repository's root; a project whose map is elsewhere passes `map` to the
+lane. A project takes the version in a change of its own, by step 1 of the
+section above, and in the same change runs
+`python3 bin/drift --map <map> <workspace>` from a checkout of this
+repository at the new commit. It fixes each problem the command lists, or
+records an exception whose `paths` cover it.
+
 ## The index
 
 A repository that writes this standard's index with trew's

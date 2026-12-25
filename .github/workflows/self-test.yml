@@ -1,7 +1,8 @@
 # The standards' own check. It calls the shared pull-request lane,
 # rust-lane.yml, on the fixture crate in tests/fixture, once as an
 # application and once as a library, so a change to the lane runs here before
-# any project takes it. On a pull request it also runs the lane on the
+# any project takes it. Each lane runs this checkout's bin/drift with the
+# fixture's map. On a pull request it also runs the lane on the
 # broken copies in tests/faults, and `faults` checks that each lane failed at
 # the step under test. The rule-groups job checks that every rule in
 # profiles/*.md names a concern group from crumbkit/standards' groups.toml,
@@ -37,6 +38,8 @@ jobs:
     uses: $/.github/workflows/rust-lane.yml
     with:
       working-directory: tests/fixture
+      map: tests/fixture/rust-standards.toml
+      drift: bin/drift
 
   library:
     permissions:
@@ -45,6 +48,8 @@ jobs:
     with:
       working-directory: tests/fixture
       library: true
+      map: tests/fixture/rust-standards.toml
+      drift: bin/drift
 
   # Each copy in tests/faults is the fixture with one fault, so the lane
   # must fail there at the step that checks it: no-profile lacks the BASE-59
@@ -60,6 +65,8 @@ jobs:
     uses: $/.github/workflows/rust-lane.yml
     with:
       working-directory: tests/faults/no-profile
+      map: tests/fixture/rust-standards.toml
+      drift: bin/drift
 
   fault-rebuild:
     if: github.event_name == 'pull_request'
@@ -68,6 +75,8 @@ jobs:
     uses: $/.github/workflows/rust-lane.yml
     with:
       working-directory: tests/faults/rebuild
+      map: tests/fixture/rust-standards.toml
+      drift: bin/drift
 
   faults:
     needs: [fault-no-profile, fault-rebuild]
@@ -131,7 +140,7 @@ jobs:
   # on the Python release .python-version names, as the python job does
   # (python-standards PY-1).
   # tests/compliance-results.sh tests the script that the `results` job
-  # runs.
+  # runs, and tests/drift.sh tests bin/drift.
   pins:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -148,6 +157,8 @@ jobs:
         run: sh tests/pins.sh
       - name: compliance-results
         run: sh tests/compliance-results.sh
+      - name: drift
+        run: sh tests/drift.sh
 
   # crumbkit/python-standards' job (python-standards.toml), copied from its
   # templates/ci.yml at the commit the map names. It checks bin/pins and its

@@ -1,0 +1,12 @@
+# The adoption map of a made-up project that passes every step of
+# bin/drift. tests/drift.sh copies this folder and changes one file for
+# each case.
+schema = "rust-standards/adoption/v1"
+standards = { version = "draft", commit = "0000000000000000000000000000000000000000" }
+profiles = ["base", "library", "service"]
+
+[[decision]]
+id = "lanes"
+requirement = "Lane: `lane` in .github/workflows/ci.yml, on each pull request. Its budget is ten minutes."
+purpose = "The pull-request lane stays fast."
+realizations = [".github/workflows/ci.yml"]

@@ -24,13 +24,21 @@ package = false
 # when a tracked script with a Python shebang is missing from this list or
 # from [tool.mypy] files.
 [tool.ruff]
-extend-include = ["bin/pins"]
+extend-include = ["bin/drift", "bin/pins"]
 
-# bin/pins and the tests folder. tests/test_python_files.py fails when a
-# tracked .py file lies outside every folder named here.
+# rust-lane.yml runs bin/drift with the runner's Python 3.12, so ruff keeps
+# its grammar to 3.12 (tests/test_drift_python.py).
+[tool.ruff.per-file-target-version]
+"bin/drift" = "py312"
+
+# bin/drift, bin/pins and the tests folder. tests/test_python_files.py
+# fails when a tracked .py file lies outside every folder named here. mypy
+# names each script after its file, so the two scripts are not both
+# `__main__`.
 [tool.mypy]
-files = ["bin/pins", "tests"]
+files = ["bin/drift", "bin/pins", "tests"]
 check_untyped_defs = true
+scripts_are_modules = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

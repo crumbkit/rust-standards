@@ -25,6 +25,14 @@ on:
         description: The directory of the Cargo workspace, relative to the repository's root.
         type: string
         default: .
+      map:
+        description: The project's adoption map, relative to the repository's root. The `drift` step reads it, and downloads bin/drift from the commit its `standards.commit` names.
+        type: string
+        default: rust-standards.toml
+      drift:
+        description: A bin/drift in the checkout, relative to the repository's root, that the `drift` step runs in place of the download. Only this repository's self-test sets it, so a change to bin/drift runs there before any project takes it.
+        type: string
+        default: ""
 
 # The job grants only the permissions it needs.
 permissions: {}
@@ -80,6 +88,41 @@ jobs:
       # that fails one of them fails in seconds.
       - name: format
         run: cargo fmt --check
+      # The drift check (docs/rules.md): bin/drift compares the project's
+      # files with the drift rules and with the map. The step downloads it
+      # from the commit of this repository that the map's
+      # `standards.commit` names, so a new version of the check never
+      # changes another project's result. curl tries the download three
+      # times, and the step fails when every try fails. The runner's
+      # system python3 runs the script.
+      - name: drift
+        env:
+          CHECKOUT_ROOT: ${{ github.workspace }}
+          MAP: ${{ inputs.map }}
+          DRIFT: ${{ inputs.drift }}
+        run: |
+          map="$CHECKOUT_ROOT/$MAP"
+          if [ -n "$DRIFT" ]; then
+            script="$CHECKOUT_ROOT/$DRIFT"
+          else
+            commit=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb")).get("standards", {}).get("commit", ""))' "$map") || exit 1
+            case "$commit" in
+              *[!0-9a-f]* | "")
+                echo "::error::drift: $MAP names no commit of crumbkit/rust-standards in standards.commit"
+                exit 1 ;;
+            esac
+            if [ "${#commit}" -ne 40 ]; then
+              echo "::error::drift: standards.commit in $MAP is not a full 40-character commit"
+              exit 1
+            fi
+            script="$RUNNER_TEMP/drift"
+            if ! curl --fail --silent --show-error --location --retry 2 --retry-all-errors --output "$script" \
+              "https://raw.githubusercontent.com/crumbkit/rust-standards/$commit/bin/drift"; then
+              echo "::error::drift: crumbkit/rust-standards at $commit, the commit $MAP names, has no bin/drift, or the download failed three times"
+              exit 1
+            fi
+          fi
+          python3 "$script" --map "$map" .
       # BASE-59: the root manifest keeps line tables for the workspace's own
       # code and no debug information for dependencies, and neither
       # `[profile.test]` nor any Cargo config file sets either key back.

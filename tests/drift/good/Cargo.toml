@@ -1,0 +1,17 @@
+[package]
+name = "drift-good"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[features]
+# Adds doubling.
+double = []
+
+[dependencies]
+# Logs each request.
+tracing = "0.1"
+helper = { path = "helper" }
+
+[profile.release]
+overflow-checks = true

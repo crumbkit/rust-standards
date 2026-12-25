@@ -17,16 +17,18 @@ named `lane`, so every project's pull request shows the same check,
 project names the workflow at the commit of this repository that its map's
 `standards.commit` names, and adds only the jobs its app needs, such as a
 macOS build. The shared workflow installs one version of each tool, runs on
-`ubuntu-24.04`, and takes three inputs.
+`ubuntu-24.04`, and takes five inputs.
 
 | Input | Default | Effect |
 | --- | --- | --- |
 | `library` | `false` | `true` adds the `rustdoc` and `features` steps, for a project that adopts `library` |
 | `timeout-minutes` | `10` | the lane's time budget, which the map's `lanes` decision states |
 | `working-directory` | `.` | the directory of the Cargo workspace, relative to the repository's root |
+| `map` | `rust-standards.toml` | the adoption map, relative to the repository's root, which the `drift` step reads |
+| `drift` | empty | a `bin/drift` in the checkout that the `drift` step runs in place of the download; only this repository's self-test sets it |
 
 Within one job the steps run cheapest first, so a pull request fails as early
-as it can. `format`, `debug profile`, `workflows` and `secrets` read only
+as it can. `format`, `drift`, `debug profile`, `workflows` and `secrets` read only
 the source and run before anything fetches or builds dependencies. `deny`
 and `shear` read the dependency sources, so they run after those are fetched
 and before `clippy`. `rebuild` runs right after `tests`, so it repeats a test
@@ -35,6 +37,7 @@ build whose artifacts are all in place.
 | Step | Command | Runs when |
 | --- | --- | --- |
 | `format` | `cargo fmt --check` | always |
+| `drift` | `python3 drift --map <map> .`, with [bin/drift](../bin/drift) downloaded from the commit that the map's `standards.commit` names; fails when a drift step fails ([docs/rules.md](rules.md#check-tiers)) | always |
 | `debug profile` | a Python script that reads the root `Cargo.toml`, and `.cargo/config.toml` and `.cargo/config` in the workspace's directory and each parent up to the checkout's root, and names each BASE-59 key that differs, with the values it accepts | always |
 | `workflows` | `zizmor .` | always |
 | `secrets` | `gitleaks git --log-opts=<commits>`, where `<commits>` are the commits that the pull request or push adds | always |

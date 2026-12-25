@@ -37,6 +37,10 @@ debug = "line-tables-only"
 [profile.dev.package."*"]
 debug = false
 
+# BASE-27: the lane's `drift` step reads overflow-checks and panic.
+[profile.release]
+overflow-checks = true
+
 [workspace]
 
 [workspace.lints.rust]

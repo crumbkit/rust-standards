@@ -29,8 +29,9 @@ profiles/
 ├── durable-state.md           DUR-*   files that must survive a crash or an upgrade
 └── pins.toml                  where a project pins its language version (BASE-58), which trew reads
 bin/
+├── drift                      the drift check, which compares a project's files with the drift rules and its map
 └── pins                       checks profiles/pins.toml, and judges its pins against a project with --project
-pyproject.toml                 the Python checks of bin/pins, which follow crumbkit/python-standards (python-standards.toml)
+pyproject.toml                 the Python checks of bin/drift and bin/pins, which follow crumbkit/python-standards (python-standards.toml)
 scripts/
 └── compliance-results.sh      turns self-test.yml's job results into the results file of standards.toml's suite gates
 baseline/
@@ -52,6 +53,9 @@ tests/
 ├── own-pins/                  projects that this repository's pins are judged against
 ├── pins/                      pins.toml fixtures for tests/pins.sh
 ├── pins.sh                    tests bin/pins and checks profiles/pins.toml
+├── drift/good/                a project that passes every step of bin/drift, which tests/drift.sh changes for each case
+├── drift.sh                   tests bin/drift
+├── test_drift_python.py       checks that bin/drift parses as Python 3.12, which the lane runs it with
 ├── compliance-results.sh      tests scripts/compliance-results.sh
 ├── test_python_files.py       checks that pyproject.toml names every Python script
 ├── test_fixture.py            checks that the fixture holds every baseline lint and clippy.toml entry

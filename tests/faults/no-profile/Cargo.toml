@@ -26,6 +26,10 @@ double = []
 [lints]
 workspace = true
 
+# BASE-27: the lane's `drift` step reads overflow-checks and panic.
+[profile.release]
+overflow-checks = true
+
 [workspace]
 
 [workspace.lints.rust]

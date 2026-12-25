@@ -167,8 +167,8 @@ by step 1 of the section above, and in the same change:
    to another value.
 2. Builds the tests, makes an empty commit, and builds them again with
    `cargo nextest run --workspace --all-features --no-run --cargo-message-format json`.
-   For each artifact whose `fresh` is `false`, it fixes the build script that
-   caused it: the script declares what it reads, watches only files that
+   For each artifact whose `fresh` is `false`, it changes the build script
+   that caused it so that the script declares what it reads, watches only files that
    exist, and runs git only when Cargo's `PROFILE` is `release`.
 
 The new profile changes the key of the lane's dependency cache, so the

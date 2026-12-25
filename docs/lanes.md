@@ -53,7 +53,7 @@ with doctests itself, and runs `rustdoc` and `features` when the caller passes
 and is never pushed. nextest prints Cargo's JSON messages on standard output
 only when `--cargo-message-format json` is passed. gitleaks reads
 `.gitleaks.toml` and `.gitleaksignore` at the repository's root, so a
-project clears a false finding with an entry in its own `.gitleaksignore`.
+project clears a false alarm with an entry in its own `.gitleaksignore`.
 
 ## Scheduled and release checks
 

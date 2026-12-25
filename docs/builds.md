@@ -31,7 +31,7 @@ project. Measure the same way every time:
   work outside the measured process, so the process's CPU time misses it.
 - Check that every test passes in both arms with the same test count.
 - `cargo build --timings` writes an HTML report of each unit's compile time
-  and the critical path. It is the tool for finding where a build spends its
+  and the critical path. It is the tool that shows where a build spends its
   time on stable Rust.
 
 ## Linkers
@@ -106,8 +106,8 @@ macOS scans each new executable the first time it runs, and a build runs a
 new executable for every build script and every test binary. Nicholas
 Nethercote measured build scripts at 0.48 to 3.88 s each with the scan and
 0.06 to 0.14 s without it ("Faster Rust builds on Mac", 2025). Adding the
-terminal, or the app that starts the builds, to System Settings, Privacy &
-Security, Developer Tools turns the scan off for programs that app starts.
+terminal, or the app that starts the builds, to the Developer Tools list
+in System Settings turns the scan off for programs that app starts.
 nextest's macOS notes add that a terminal multiplexer must be listed too.
 This turns off a malware scan, so it is each person's own choice for their
 own machine, and never a repository setting.

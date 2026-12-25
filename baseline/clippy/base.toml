@@ -55,6 +55,17 @@ disallowed-methods = [
     # BASE-11
     { path = "std::thread::sleep", reason = "wait for an observable signal, or sleep in the clock owner" },
     { path = "tokio::time::sleep", reason = "wait for an observable signal, or sleep in the clock owner", allow-invalid = true },
+    # BASE-24: the files that the map's BASE-24 binding lists suppress these.
+    { path = "secrecy::ExposeSecret::expose_secret", reason = "read a secret only in the files the map's BASE-24 binding lists", allow-invalid = true },
+    { path = "secrecy::ExposeSecretMut::expose_secret_mut", reason = "read a secret only in the files the map's BASE-24 binding lists", allow-invalid = true },
+    # BASE-50
+    { path = "std::sync::PoisonError::into_inner", reason = "recover a poisoned lock only in the lock's owner" },
+]
+
+# BASE-50: the owning module of each lock suppresses these.
+disallowed-types = [
+    { path = "std::sync::Mutex", reason = "take the lock through its owning module" },
+    { path = "std::sync::RwLock", reason = "take the lock through its owning module" },
 ]
 
 # BASE-5: the standard-stream macros. BASE-7: also list the untyped-error

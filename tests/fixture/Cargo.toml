@@ -1,7 +1,9 @@
 # A crate that meets the baseline. The self-test workflow runs the shared
-# pull-request lane against it. deny.toml, clippy.toml, rust-toolchain.toml
-# and .config/nextest.toml link to the baseline and template files, and the
-# lint tables below copy lints/base.toml and lints/library.toml.
+# pull-request lane against it. deny.toml, rust-toolchain.toml and
+# .config/nextest.toml link to the baseline and template files. clippy.toml
+# joins baseline/clippy/base.toml, service.toml and library.toml, and the
+# lint tables below copy lints/base.toml and lints/library.toml;
+# tests/test_fixture.py checks both.
 [package]
 name = "rust-lane-fixture"
 version = "0.0.0"
@@ -9,6 +11,16 @@ edition = "2024"
 rust-version = "1.99.1"
 license = "MIT OR Apache-2.0"
 publish = false
+
+# src/lints.rs calls each crate below once, so that each lint of the
+# baseline that names one of its paths has a case to fire on.
+[dependencies]
+# Holds a secret, whose expose_secret the BASE-24 lint names.
+secrecy = "0.10"
+# Gives the unbounded channel that the SVC-8 lint names.
+tokio = { version = "1", default-features = false, features = ["sync"] }
+# Gives the macros that the SVC-9 lint names.
+log = "0.4"
 
 [features]
 # Adds `double`, which the `features` step builds alone.
@@ -70,3 +82,5 @@ match_wildcard_for_single_variants = "deny"
 missing_errors_doc = "deny"
 missing_panics_doc = "deny"
 must_use_candidate = "deny"
+exhaustive_structs = "deny"
+exhaustive_enums = "deny"

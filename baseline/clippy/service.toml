@@ -1,10 +1,26 @@
-# The clippy.toml entries that the service profile adds (SVC-1, SVC-12).
+# The clippy.toml entries that the service profile adds (SVC-1, SVC-8,
+# SVC-9, SVC-12).
 
 disallowed-methods = [
+    # SVC-1
     { path = "std::thread::spawn", reason = "spawn through the task owner, which joins or aborts" },
     { path = "tokio::spawn", reason = "spawn through the task owner, which joins or aborts", allow-invalid = true },
     { path = "tokio::task::spawn", reason = "spawn through the task owner, which joins or aborts", allow-invalid = true },
     { path = "tokio::task::spawn_blocking", reason = "spawn through the task owner, which joins or aborts", allow-invalid = true },
+    # SVC-8: the bounded-queue clause. A reviewer still checks its
+    # blocking-call and cancel-safe clauses.
+    { path = "std::sync::mpsc::channel", reason = "use std::sync::mpsc::sync_channel, which is bounded" },
+    { path = "tokio::sync::mpsc::unbounded_channel", reason = "use tokio::sync::mpsc::channel, which is bounded", allow-invalid = true },
+]
+
+# SVC-9: log through `tracing`.
+disallowed-macros = [
+    { path = "log::trace", reason = "log through tracing, with each value as a field", allow-invalid = true },
+    { path = "log::debug", reason = "log through tracing, with each value as a field", allow-invalid = true },
+    { path = "log::info", reason = "log through tracing, with each value as a field", allow-invalid = true },
+    { path = "log::warn", reason = "log through tracing, with each value as a field", allow-invalid = true },
+    { path = "log::error", reason = "log through tracing, with each value as a field", allow-invalid = true },
+    { path = "log::log", reason = "log through tracing, with each value as a field", allow-invalid = true },
 ]
 
 # SVC-12: list the client types and constructors of each store's SDK or

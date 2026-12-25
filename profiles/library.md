@@ -9,6 +9,8 @@ A project adopts this profile when other crates depend on it.
 | LIB-1 | `effects` | The library reads no environment variable and writes to no standard stream. It takes writers, values and clocks from its caller. | [baseline/clippy/base.toml](../baseline/clippy/base.toml), `print_stdout`, `print_stderr` |
 | LIB-2 | `interface` | Every public item has a doc comment. A public function's doc comment says when it returns an error and when it panics, and every intra-doc link resolves. | `missing_docs`, `missing_errors_doc` and `missing_panics_doc` in [baseline/lints/library.toml](../baseline/lints/library.toml); `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps`, because only rustdoc runs the link lint |
 | LIB-3 | `interface` | Mark a public function `#[must_use]` when its only effect is its return value. | `must_use_candidate` |
+| LIB-8 | `effects` | The library keeps no global state. | `disallowed_macros` on `thread_local!` and `disallowed_types` on the `std::sync::atomic` types ([baseline/clippy/library.toml](../baseline/clippy/library.toml)); BASE-3's `unsafe_code` refuses `static mut`, and BASE-50's entries catch a `std::sync` lock; review for a `LazyLock` or `OnceLock` that holds changing state, a `tokio` or `parking_lot` lock, and a lock in a module that suppresses BASE-50's entry |
+| LIB-9 | `interface` | Mark a public struct or enum `#[non_exhaustive]` from its first release when it may gain a field or a variant, and give such a struct a constructor or a builder. Leave an enum unmarked when the domain fixes its cases, such as a compass direction. | `exhaustive_structs` and `exhaustive_enums` in [baseline/lints/library.toml](../baseline/lints/library.toml), which a type whose domain fixes its cases suppresses with `#[expect]`; review for whether a type may grow, and for the constructor or builder of a marked struct |
 
 ## tool
 
@@ -28,13 +30,6 @@ A project adopts this profile when other crates depend on it.
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
 | LIB-7 | `interface` | A release's version follows semantic versioning for the public API, and the changelog lists each API change. | `cargo semver-checks` |
-
-## review
-
-| ID | Group | Rule | Where it applies |
-| --- | --- | --- | --- |
-| LIB-8 | `effects` | The library keeps no global state. | `**/*.rs` |
-| LIB-9 | `interface` | Mark a public struct or enum `#[non_exhaustive]` from its first release when it may gain a field or a variant, and give such a struct a constructor or a builder. Leave an enum unmarked when the domain fixes its cases, such as a compass direction. | `**/*.rs` |
 
 ## Reasons
 

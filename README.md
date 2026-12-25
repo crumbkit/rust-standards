@@ -54,6 +54,7 @@ tests/
 ├── pins.sh                    tests bin/pins and checks profiles/pins.toml
 ├── compliance-results.sh      tests scripts/compliance-results.sh
 ├── test_python_files.py       checks that pyproject.toml names every Python script
+├── test_fixture.py            checks that the fixture holds every baseline lint and clippy.toml entry
 └── pins.expected              the pins this repository's pins.toml names
 ```
 

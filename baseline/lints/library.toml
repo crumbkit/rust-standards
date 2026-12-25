@@ -10,3 +10,5 @@ broken_intra_doc_links = "deny" # LIB-2
 missing_errors_doc = "deny" # LIB-2
 missing_panics_doc = "deny" # LIB-2
 must_use_candidate = "deny" # LIB-3
+exhaustive_structs = "deny" # LIB-9
+exhaustive_enums = "deny"   # LIB-9

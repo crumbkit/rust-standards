@@ -1,5 +1,7 @@
 //! Arithmetic that the self-test's lane builds, lints, tests and documents.
 
+pub mod lints;
+
 /// Adds two numbers, and returns `None` when the sum overflows a `u32`.
 ///
 /// ```

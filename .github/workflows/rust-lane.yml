@@ -198,7 +198,7 @@ jobs:
           cargo nextest run --locked --workspace --all-features --no-run \
             --cargo-message-format json > "$RUNNER_TEMP/rebuild.json"
           rebuilt=$(jq -r 'select(.reason == "compiler-artifact" and .fresh == false)
-            | "\(.target.name) (\(.target.kind | join(", "))\(if .profile.test then ", test" else "" end)) in \(.manifest_path)"' \
+            | "\(.target.name) (\(.target.kind | join(", "))\(if .profile.test and (.target.kind | all(. != "test")) then ", test" else "" end)) in \(.manifest_path)"' \
             "$RUNNER_TEMP/rebuild.json")
           if [ -n "$rebuilt" ]; then
             echo "::error::BASE-60: these artifacts rebuilt after an empty commit"

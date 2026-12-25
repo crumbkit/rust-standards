@@ -12,11 +12,12 @@ The rules are a draft. Nothing here is versioned or tagged yet.
 ```text
 README.md                      what the standards are, this index and the profiles
 docs/
+├── builds.md                  guidance for faster builds, with how to measure each setting
 ├── lanes.md                   the pull-request lane, and the scheduled and release checks
 └── rules.md                   check tiers, concern groups, version pins, where a rule applies, versions, writing a limit
 .github/workflows/
 ├── rust-lane.yml              the shared pull-request lane that every project calls
-└── self-test.yml              runs rust-lane.yml on tests/fixture, checks each rule's group, runs the tests and uploads its compliance report
+└── self-test.yml              runs rust-lane.yml on tests/fixture and, on pull requests, on tests/faults, checks each rule's group, runs the tests and uploads its compliance report
 AGENTS.md                      rules for editing this repository
 adoption.md                    the rust-standards.toml format
 profiles/
@@ -47,6 +48,7 @@ examples/
 └── notekeeper.toml            a worked adoption map for a small CLI
 tests/
 ├── fixture/                   a crate that meets the baseline, for the self-test
+├── faults/                    copies of the fixture with one fault each, on which the self-test expects the lane to fail
 ├── own-pins/                  projects that this repository's pins are judged against
 ├── pins/                      pins.toml fixtures for tests/pins.sh
 ├── pins.sh                    tests bin/pins and checks profiles/pins.toml

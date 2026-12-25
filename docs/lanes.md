@@ -26,29 +26,34 @@ macOS build. The shared workflow installs one version of each tool, runs on
 | `working-directory` | `.` | the directory of the Cargo workspace, relative to the repository's root |
 
 Within one job the steps run cheapest first, so a pull request fails as early
-as it can. `format`, `workflows` and `secrets` read only the source
-and run before anything fetches or builds dependencies. `deny` and `shear`
-read the dependency sources, so they run after those are fetched and before
-`clippy`.
+as it can. `format`, `debug profile`, `workflows` and `secrets` read only
+the source and run before anything fetches or builds dependencies. `deny`
+and `shear` read the dependency sources, so they run after those are fetched
+and before `clippy`. `rebuild` runs right after `tests`, so it repeats a test
+build whose artifacts are all in place.
 
 | Step | Command | Runs when |
 | --- | --- | --- |
 | `format` | `cargo fmt --check` | always |
+| `debug profile` | a Python script that reads the root `Cargo.toml` and `.cargo/config.toml` and names each BASE-59 key that differs, with the value it expects | always |
 | `workflows` | `zizmor .` | always |
 | `secrets` | `gitleaks git --log-opts=<commits>`, where `<commits>` are the commits that the pull request or push adds | always |
 | `deny` | `cargo deny --locked check bans licenses sources` | always |
 | `shear` | `cargo shear` | always |
 | `clippy` | `CARGO_BUILD_WARNINGS=deny cargo clippy --locked --workspace --all-targets --all-features` | always |
 | `tests` | `cargo nextest run --locked --workspace --all-features` | always |
+| `rebuild` | an empty commit in the runner's checkout, then `cargo nextest run --locked --workspace --all-features --no-run --cargo-message-format json`; fails listing each artifact whose `fresh` is `false` (BASE-60) | always |
 | `doctests` | `cargo test --locked --doc --workspace --all-features` | cargo metadata reports a target with doctests, because Cargo refuses `--doc` without one |
 | `rustdoc` | `RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps` | the project uses `lints/library.toml` |
 | `features` | `CARGO_BUILD_WARNINGS=deny cargo hack clippy --locked --workspace --each-feature --all-targets` | the project adopts `library` (LIB-5) |
 
 The shared workflow runs these steps in this order. It checks for a target
 with doctests itself, and runs `rustdoc` and `features` when the caller passes
-`library: true`. gitleaks reads `.gitleaks.toml` and `.gitleaksignore` at the
-repository's root, so a project clears a false finding with an entry in its
-own `.gitleaksignore`.
+`library: true`. The `rebuild` step's commit stays in the runner's checkout
+and is never pushed. nextest prints Cargo's JSON messages on standard output
+only when `--cargo-message-format json` is passed. gitleaks reads
+`.gitleaks.toml` and `.gitleaksignore` at the repository's root, so a
+project clears a false finding with an entry in its own `.gitleaksignore`.
 
 ## Scheduled and release checks
 

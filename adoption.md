@@ -154,6 +154,26 @@ the inbound request's deadline. BASE-57 no longer cites BASE-43, and its scope i
 gains a check that can fail the project's build, so taking this version
 changes no lint and no lane.
 
+## Taking the version that checks the debug profile and rebuilds
+
+This version adds BASE-59 and BASE-60, and two lane steps that can fail the
+project's pull requests: `debug profile` and `rebuild`
+([docs/lanes.md](docs/lanes.md)). A project takes it in a change of its own,
+by step 1 of the section above, and in the same change:
+
+1. Adds `[profile.dev] debug = "line-tables-only"` and
+   `[profile.dev.package."*"] debug = false` to the root `Cargo.toml`, and
+   removes any `[profile.test]` or `.cargo/config.toml` key that sets either
+   to another value.
+2. Builds the tests, makes an empty commit, and builds them again with
+   `cargo nextest run --workspace --all-features --no-run --cargo-message-format json`.
+   For each artifact whose `fresh` is `false`, it fixes the build script that
+   caused it: the script declares what it reads, watches only files that
+   exist, and runs git only when Cargo's `PROFILE` is `release`.
+
+The new profile changes the key of the lane's dependency cache, so the
+project's runs miss the cache until main writes a new entry.
+
 ## The index
 
 A repository that writes this standard's index with trew's

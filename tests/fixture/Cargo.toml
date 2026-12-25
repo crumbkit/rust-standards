@@ -17,6 +17,14 @@ double = []
 [lints]
 workspace = true
 
+# BASE-59: line tables for the crate's own code and no debug information for
+# dependencies. The lane's `debug profile` step reads both keys.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
 [workspace]
 
 [workspace.lints.rust]

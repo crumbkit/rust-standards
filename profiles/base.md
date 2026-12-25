@@ -32,6 +32,8 @@ Every project follows these rules.
 | BASE-18 | `dependencies` | Every dependency has a licence and a source that [baseline/deny.toml](../baseline/deny.toml) allows. | `cargo deny check bans licenses sources` |
 | BASE-19 | `dependencies` | Every declared dependency is used. | `cargo shear` |
 | BASE-20 | `testing` | The test runner never retries a failed test. | [baseline/nextest.toml](../baseline/nextest.toml) |
+| BASE-59 | `build` | The root `Cargo.toml` sets `[profile.dev] debug = "line-tables-only"` and `[profile.dev.package."*"] debug = false`, and neither `[profile.test]` nor `.cargo/config.toml` sets either key to another value. A debugger then shows files and lines but no local variables. `cargo build --config 'profile.dev.debug=true'` builds once with them. | the lane's `debug profile` step |
+| BASE-60 | `build` | A commit that changes no build input rebuilds nothing. A build script declares each file and environment variable it reads with `cargo::rerun-if-changed` and `cargo::rerun-if-env-changed`, and watches only files that exist. A tool may put its commit into a release build, which a build script recognises by Cargo's `PROFILE` variable being `release`. A development or test build does not run git and does not embed the commit. | the lane's `rebuild` step |
 
 ## drift
 
@@ -118,6 +120,23 @@ Every project follows these rules.
 - BASE-16: A call such as `run(true, false, true)` does not say what each
   argument means, and swapped arguments still compile.
 - BASE-20: A retry turns a flaky test into a passing one and hides it.
+- BASE-59: On crumbkit/flare and crumbkit/crumbkit, these settings made the
+  test build 34% and 22% faster, and target/ after a full build 73% and 66%
+  smaller, in 9 paired runs each on GitHub's Linux runners. A panic still
+  names its file and line, and a backtrace keeps file and line for the
+  project's own frames. A dependency's frames keep only their function names.
+  `debug-assertions` and `overflow-checks` are separate keys, so tests check
+  the same things. The `test` profile inherits `dev`, so tests build with
+  the same settings.
+- BASE-60: Cargo reruns a build script whose watched file is missing on every
+  build, and reruns a script that watches the commit after every commit. A
+  rerun rebuilds the crate and everything that depends on it, after each
+  commit, rebase and branch switch. Cargo sets `PROFILE` to `release` for
+  `release` and for a custom profile that inherits it, and to `debug` for
+  `dev`, `test` and the profiles that inherit them. When the rule was
+  written, three of eight crumbkit repositories rebuilt after an empty
+  commit: two embedded the commit in every build, and one watched a file that
+  only its UI build creates.
 - BASE-21: Long files mix responsibilities and are too large for a person
   or an agent to read whole.
 - BASE-22: A test-only constructor under `#[cfg(test)]` is a second way to

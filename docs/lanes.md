@@ -35,7 +35,7 @@ build whose artifacts are all in place.
 | Step | Command | Runs when |
 | --- | --- | --- |
 | `format` | `cargo fmt --check` | always |
-| `debug profile` | a Python script that reads the root `Cargo.toml` and `.cargo/config.toml` and names each BASE-59 key that differs, with the value it expects | always |
+| `debug profile` | a Python script that reads the root `Cargo.toml`, and `.cargo/config.toml` and `.cargo/config` in the workspace's directory and each parent up to the checkout's root, and names each BASE-59 key that differs, with the values it accepts | always |
 | `workflows` | `zizmor .` | always |
 | `secrets` | `gitleaks git --log-opts=<commits>`, where `<commits>` are the commits that the pull request or push adds | always |
 | `deny` | `cargo deny --locked check bans licenses sources` | always |
@@ -54,6 +54,12 @@ and is never pushed. nextest prints Cargo's JSON messages on standard output
 only when `--cargo-message-format json` is passed. gitleaks reads
 `.gitleaks.toml` and `.gitleaksignore` at the repository's root, so a
 project clears a false alarm with an entry in its own `.gitleaksignore`.
+
+In this repository, every pull request's self-test run ends with two failed
+jobs, `fault-no-profile / lane` and `fault-rebuild / lane`, because each runs
+the lane on a broken copy of the fixture, so `gh pr checks --watch` never
+reports success. The `faults` job checks that each of them failed at its own
+step, so read the required checks and `faults` by name.
 
 ## Scheduled and release checks
 

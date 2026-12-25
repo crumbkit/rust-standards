@@ -154,6 +154,33 @@ the inbound request's deadline. BASE-57 no longer cites BASE-43, and its scope i
 gains a check that can fail the project's build, so taking this version
 changes no lint and no lane.
 
+## Taking the version that adds lints for locks, channels, logging and secrets
+
+This version adds clippy.toml entries and lints that can fail the project's
+build. A project takes it in a change of its own, by the steps of
+[Taking a version that adds a lint](#taking-a-version-that-adds-a-lint): it
+copies the entries of each profile it adopts into its clippy.toml and the
+library lints into its lint table, counts the firings, and handles each
+one.
+
+| Rule | Profile | What fires |
+| --- | --- | --- |
+| BASE-24 | base | `expose_secret` and `expose_secret_mut` outside the files of the map's BASE-24 binding |
+| BASE-50 | base | `std::sync::Mutex`, `std::sync::RwLock` and `PoisonError::into_inner` outside each lock's owning module |
+| SVC-8 | service | `std::sync::mpsc::channel` and `tokio::sync::mpsc::unbounded_channel` |
+| SVC-9 | service | the `log` crate's macros |
+| LIB-8 | library | `thread_local!` and the `std::sync::atomic` types |
+| LIB-9 | library | a public struct or enum without `#[non_exhaustive]` (`exhaustive_structs`, `exhaustive_enums`) |
+
+An atomic that a value owns, such as a cancellation flag inside a struct,
+fires the LIB-8 entry too; it keeps an `#[expect]` whose reason says the
+state is not global.
+Clippy reports `thread_local!` at the crate root, so only a crate-level
+`#![expect(clippy::disallowed_macros)]` suppresses it. That attribute also
+hides every other disallowed macro in the crate, such as a print or `log`
+macro, so put it only in a crate root that holds nothing but the
+thread-local code, such as its own small crate.
+
 ## Taking the version that checks the debug profile and rebuilds
 
 This version adds BASE-59 and BASE-60, and two lane steps that can fail the

@@ -1,0 +1,27 @@
+# The clippy.toml entries that the library profile adds (LIB-8). They catch
+# `thread_local!` and each `std::sync::atomic` type wherever it appears,
+# global or not. They do not catch a `LazyLock` or `OnceLock`, including one
+# set at run time; a `tokio` or `parking_lot` lock; or a `std::sync` lock in
+# a module that suppresses BASE-50's entry. Those cases fire no lint, so a
+# reviewer finds them by reading the code. A `static mut` needs `unsafe`
+# code, which BASE-3 forbids. Clippy reports `thread_local!` at the crate root, so its
+# `#[expect]` goes in a crate root that holds nothing else.
+
+disallowed-types = [
+    { path = "std::sync::atomic::AtomicBool", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicI8", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicI16", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicI32", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicI64", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicIsize", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicU8", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicU16", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicU32", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicU64", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicUsize", reason = "a library keeps no global state" },
+    { path = "std::sync::atomic::AtomicPtr", reason = "a library keeps no global state" },
+]
+
+disallowed-macros = [
+    { path = "std::thread_local", reason = "a library keeps no global state" },
+]

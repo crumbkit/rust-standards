@@ -40,7 +40,13 @@ A project adopts this profile when it serves network traffic.
   unbounded channel grows until the process runs out of memory when a
   consumer falls behind. `select!` drops the futures that lose the race, so a
   future that is not cancel-safe loses data it had already read.
-- SVC-9: A structured field can be searched and aggregated. A value
+  The entries in baseline/clippy/service.toml catch only
+  `std::sync::mpsc::channel` and `tokio::sync::mpsc::unbounded_channel`, not
+  every unbounded queue, so a reviewer checks the rest of the bounded-queue
+  clause and the blocking-call and cancel-safe clauses.
+- SVC-9: The `log` macro entries in baseline/clippy/service.toml check
+  only the clause that logs go through `tracing`. A structured field can be
+  searched and aggregated. A value
   formatted into the message text cannot. Without `skip_all`,
   `#[instrument]` records every argument with its `Debug` form, so a new
   argument that holds a secret or a personal value reaches the trace without

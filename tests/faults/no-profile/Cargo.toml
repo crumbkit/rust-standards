@@ -9,6 +9,16 @@ rust-version = "1.99.1"
 license = "MIT OR Apache-2.0"
 publish = false
 
+# src/lints.rs calls each crate below once, so that each lint of the
+# baseline that names one of its paths has a case to fire on.
+[dependencies]
+# Holds a secret, whose expose_secret the BASE-24 lint names.
+secrecy = "0.10"
+# Gives the unbounded channel that the SVC-8 lint names.
+tokio = { version = "1", default-features = false, features = ["sync"] }
+# Gives the macros that the SVC-9 lint names.
+log = "0.4"
+
 [features]
 # Adds `double`, which the `features` step builds alone.
 double = []
@@ -61,3 +71,5 @@ match_wildcard_for_single_variants = "deny"
 missing_errors_doc = "deny"
 missing_panics_doc = "deny"
 must_use_candidate = "deny"
+exhaustive_structs = "deny"
+exhaustive_enums = "deny"

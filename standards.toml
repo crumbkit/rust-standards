@@ -4,7 +4,7 @@
 # request. This repository holds a standard for other repositories and
 # adopts crumbkit/standards' repo-standards and crumbkit/python-standards
 # for itself.
-# https://github.com/crumbkit/trew/blob/v0.6.0/docs/standards-toml.md
+# https://github.com/crumbkit/trew/blob/v0.9.0/docs/standards-toml.md
 # describes this file and the index.
 schema = "trew/standards/v1"
 repository = "crumbkit/rust-standards"

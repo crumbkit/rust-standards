@@ -1,7 +1,9 @@
 # The standards' own check. It calls the shared pull-request lane,
 # rust-lane.yml, on the fixture crate in tests/fixture, once as an
 # application and once as a library, so a change to the lane runs here before
-# any project takes it. The rule-groups job checks that every rule in
+# any project takes it. On a pull request it also runs the lane on the
+# broken copies in tests/faults, and `faults` checks that each lane failed at
+# the step under test. The rule-groups job checks that every rule in
 # profiles/*.md names a concern group from crumbkit/standards' groups.toml,
 # the pins job checks profiles/pins.toml, and the python job checks
 # bin/pins as crumbkit/python-standards requires. `compliance` uploads
@@ -43,6 +45,62 @@ jobs:
     with:
       working-directory: tests/fixture
       library: true
+
+  # Each copy in tests/faults is the fixture with one fault, so the lane
+  # must fail there at the step that checks it: no-profile lacks the BASE-59
+  # profile tables, and rebuild has a build script that embeds the commit
+  # (BASE-60). These jobs run only on pull requests, because a failing job
+  # turns the whole run red, and a red scheduled run on main would notify
+  # the owner every day. `faults` passes only when each lane failed at its
+  # step and at no other.
+  fault-no-profile:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    uses: $/.github/workflows/rust-lane.yml
+    with:
+      working-directory: tests/faults/no-profile
+
+  fault-rebuild:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    uses: $/.github/workflows/rust-lane.yml
+    with:
+      working-directory: tests/faults/rebuild
+
+  faults:
+    needs: [fault-no-profile, fault-rebuild]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read # gh reads which steps of this run's jobs failed.
+    steps:
+      - name: faults
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
+            --jq '.jobs[]' > jobs.json
+          status=0
+          for expected in "fault-no-profile / lane=debug profile" "fault-rebuild / lane=rebuild"; do
+            job=${expected%%=*}
+            step=${expected#*=}
+            failed=$(jq -r --arg job "$job" \
+              'select(.name == $job) | [.steps[] | select(.conclusion == "failure") | .name] | join(", ")' \
+              jobs.json)
+            if [ "$failed" = "$step" ]; then
+              echo "$job failed at $step, as expected."
+            else
+              echo "::error::$job should fail at \`$step\` and at no other step; its failed steps: ${failed:-none}"
+              status=1
+            fi
+          done
+          exit "$status"
 
   # bin/rule-groups fails when a profile table with an ID column has no
   # Group column, or when a row's group is empty or missing from

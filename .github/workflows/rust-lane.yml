@@ -80,6 +80,73 @@ jobs:
       # that fails one of them fails in seconds.
       - name: format
         run: cargo fmt --check
+      # BASE-59: the root manifest keeps line tables for the workspace's own
+      # code and no debug information for dependencies, and no
+      # `[profile.test]` or `.cargo/config.toml` sets either key back. The
+      # step names each key that differs and the value it expects.
+      - name: debug profile
+        run: |
+          python3 - <<'EOF'
+          import pathlib
+          import sys
+          import tomllib
+
+          EXPECTED = {
+              ("debug",): "line-tables-only",
+              ("package", "*", "debug"): False,
+          }
+
+
+          def lookup(table, path):
+              for key in path:
+                  if not isinstance(table, dict) or key not in table:
+                      return None
+                  table = table[key]
+              return table
+
+
+          def show(value):
+              if value is None:
+                  return "not set"
+              if isinstance(value, bool):
+                  return "true" if value else "false"
+              if isinstance(value, str):
+                  return f'"{value}"'
+              return str(value)
+
+
+          def read(name):
+              path = pathlib.Path(name)
+              if not path.is_file():
+                  return {}
+              with path.open("rb") as file:
+                  return tomllib.load(file)
+
+
+          problems = []
+          manifest = read("Cargo.toml")
+          config = read(".cargo/config.toml")
+          for keys, expected in EXPECTED.items():
+              shown = ".".join(f'"{key}"' if key == "*" else key for key in keys)
+              dev = lookup(manifest, ("profile", "dev", *keys))
+              if dev != expected:
+                  problems.append(
+                      f"Cargo.toml: profile.dev.{shown} is {show(dev)}, expected {show(expected)}"
+                  )
+              for name, table, profile in (
+                  ("Cargo.toml", manifest, "test"),
+                  (".cargo/config.toml", config, "dev"),
+                  (".cargo/config.toml", config, "test"),
+              ):
+                  value = lookup(table, ("profile", profile, *keys))
+                  if value is not None and value != expected:
+                      problems.append(
+                          f"{name}: profile.{profile}.{shown} is {show(value)}, expected {show(expected)} or not set"
+                      )
+          for problem in problems:
+              print(f"::error::BASE-59: {problem}")
+          sys.exit(1 if problems else 0)
+          EOF
       # zizmor reads every workflow in the repository, wherever the Cargo
       # workspace is.
       - name: workflows
@@ -119,6 +186,26 @@ jobs:
         run: cargo clippy --locked --workspace --all-targets --all-features
       - name: tests
         run: cargo nextest run --locked --workspace --all-features
+      # BASE-60: a commit that changes no build input rebuilds nothing. The
+      # step makes an empty commit in the runner's checkout, which is never
+      # pushed, repeats the test build with Cargo's JSON messages on standard
+      # output, and fails when Cargo reports an artifact that is not fresh.
+      # Each line names the target, its kinds and its manifest.
+      - name: rebuild
+        run: |
+          git -c user.name=rust-lane -c user.email=rust-lane@example.invalid \
+            commit --allow-empty --quiet --message "rebuild check"
+          cargo nextest run --locked --workspace --all-features --no-run \
+            --cargo-message-format json > "$RUNNER_TEMP/rebuild.json"
+          rebuilt=$(jq -r 'select(.reason == "compiler-artifact" and .fresh == false)
+            | "\(.target.name) (\(.target.kind | join(", "))\(if .profile.test then ", test" else "" end)) in \(.manifest_path)"' \
+            "$RUNNER_TEMP/rebuild.json")
+          if [ -n "$rebuilt" ]; then
+            echo "::error::BASE-60: these artifacts rebuilt after an empty commit"
+            echo "$rebuilt"
+            exit 1
+          fi
+          echo "Nothing rebuilt after an empty commit."
       # Cargo refuses `--doc` in a workspace with no target that has
       # doctests, so the `doctests` step runs only when cargo metadata
       # reports such a target.

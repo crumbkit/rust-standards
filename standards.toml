@@ -22,8 +22,8 @@ index = "standards/repo-standards.toml"
 # standards/python-standards.toml is its index, which trew v0.4.0's
 # scripts/write-index writes from the python-standards commit that
 # python-standards.toml names, with the crumbkit/standards commit that
-# standards/repo-standards.toml names as its groups_commit. trew judges its PY-1 pin in
-# .python-version.
+# standards/repo-standards.toml names as its groups_commit. trew judges
+# its PY-1 pin in .python-version.
 [[adopt]]
 file = "python-standards.toml"
 index = "standards/python-standards.toml"

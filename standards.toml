@@ -11,7 +11,8 @@ repository = "crumbkit/rust-standards"
 set = "crumbkit/standards"
 
 # crumbkit/standards' repo-standards, whose REPO-1 holds each AGENTS.md to
-# at most 200 words. standards/repo-standards.toml is its index, which
+# at most 200 words and whose REPO-12 fails a pull request that grows a
+# source file past 400 lines. standards/repo-standards.toml is its index, which
 # trew's scripts/write-index writes from crumbkit/standards' commit.
 [[adopt]]
 file = "repo-standards.toml"
@@ -20,9 +21,9 @@ index = "standards/repo-standards.toml"
 # crumbkit/python-standards, which bin/pins and its two Python tests follow.
 # standards/python-standards.toml is its index, which trew v0.4.0's
 # scripts/write-index writes from the python-standards commit that
-# python-standards.toml names, with the crumbkit/standards commit of
-# standards/repo-standards.toml. trew judges its PY-1 pin in
-# .python-version.
+# python-standards.toml names, with the crumbkit/standards commit that
+# standards/repo-standards.toml names as its groups_commit. trew judges
+# its PY-1 pin in .python-version.
 [[adopt]]
 file = "python-standards.toml"
 index = "standards/python-standards.toml"

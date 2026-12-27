@@ -1,4 +1,5 @@
 //! Arithmetic that the self-test's lane builds, lints, tests and documents.
+#![cfg_attr(test, allow(clippy::disallowed_methods, reason = "BASE-5: test code"))]
 
 pub mod lints;
 

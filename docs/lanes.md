@@ -58,11 +58,12 @@ only when `--cargo-message-format json` is passed. gitleaks reads
 `.gitleaks.toml` and `.gitleaksignore` at the repository's root, so a
 project clears a false alarm with an entry in its own `.gitleaksignore`.
 
-In this repository, every pull request's self-test run ends with two failed
-jobs, `fault-no-profile / lane` and `fault-rebuild / lane`, because each runs
-the lane on a broken copy of the fixture, so `gh pr checks --watch` never
-reports success. The `faults` job checks that each of them failed at its own
-step, so read the required checks and `faults` by name.
+In this repository, every pull request's self-test run ends with three
+failed jobs, `fault-no-profile / lane`, `fault-rebuild / lane` and
+`fault-production-effect / lane`, because each runs the lane on a broken
+copy of the fixture, so `gh pr checks --watch` never reports success. The
+`faults` job checks that each of them failed at its own step, so read the
+required checks and `faults` by name.
 
 ## Scheduled and release checks
 

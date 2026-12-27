@@ -1,8 +1,8 @@
 # The clippy.toml entries for every project. A project replaces each reason
-# with the path of its own owning module (BASE-5), except the clock's, whose
-# owner is the crumbkit_clock crate in every project. A project also adds the
-# paths of its HTTP and database clients, and any other route to a clock, file
-# or socket that this list does not cover, to `disallowed-methods` and
+# with the path of its own owning module (BASE-5), except the reasons that
+# name crumbkit_clock, the clock's owner in every project. A project also adds
+# the paths of its HTTP and database clients, and any other route to a clock,
+# file or socket that this list does not cover, to `disallowed-methods` and
 # `disallowed-types`.
 
 allow-unwrap-in-tests = true
@@ -26,7 +26,7 @@ disallowed-methods = [
     # BASE-5: the clock
     { path = "std::time::Instant::now", reason = "read the time through crumbkit_clock" },
     { path = "std::time::SystemTime::now", reason = "read the time through crumbkit_clock" },
-    { path = "tokio::time::Instant::now", reason = "read the time through crumbkit_clock", allow-invalid = true },
+    { path = "tokio::time::Instant::now", reason = "read the time through crumbkit_clock and convert it with Instant::from_std", allow-invalid = true },
     # BASE-5: the file system
     { path = "std::fs::read", reason = "read files through the file system owner" },
     { path = "std::fs::read_to_string", reason = "read files through the file system owner" },
@@ -55,7 +55,7 @@ disallowed-methods = [
     { path = "std::process::exit", reason = "return the exit code from main so destructors run" },
     # BASE-11
     { path = "std::thread::sleep", reason = "wait for an observable signal, or pause through crumbkit_clock" },
-    { path = "tokio::time::sleep", reason = "wait for an observable signal, or pause through crumbkit_clock", allow-invalid = true },
+    { path = "tokio::time::sleep", reason = "wait for an observable signal, or sleep in the async timer owner", allow-invalid = true },
     # BASE-24: the files that the map's BASE-24 binding lists suppress these.
     { path = "secrecy::ExposeSecret::expose_secret", reason = "read a secret only in the files the map's BASE-24 binding lists", allow-invalid = true },
     { path = "secrecy::ExposeSecretMut::expose_secret_mut", reason = "read a secret only in the files the map's BASE-24 binding lists", allow-invalid = true },

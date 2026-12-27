@@ -53,8 +53,10 @@ jobs:
 
   # Each copy in tests/faults is the fixture with one fault, so the lane
   # must fail there at the step that checks it: no-profile lacks the BASE-59
-  # profile tables, and rebuild has a build script that embeds the commit
-  # (BASE-60). These jobs run only on pull requests, because a failing job
+  # profile tables, rebuild has a build script that embeds the commit
+  # (BASE-60), and production-effect calls a banned method outside test
+  # code, in a crate whose root allows the lint only under `cfg(test)`
+  # (BASE-5). These jobs run only on pull requests, because a failing job
   # turns the whole run red, and a red scheduled run on main would notify
   # the owner every day. `faults` passes only when each lane failed at its
   # step and at no other.
@@ -78,8 +80,18 @@ jobs:
       map: tests/fixture/rust-standards.toml
       drift: bin/drift
 
+  fault-production-effect:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read # actions/checkout reads the repository.
+    uses: $/.github/workflows/rust-lane.yml
+    with:
+      working-directory: tests/faults/production-effect
+      map: tests/fixture/rust-standards.toml
+      drift: bin/drift
+
   faults:
-    needs: [fault-no-profile, fault-rebuild]
+    needs: [fault-no-profile, fault-rebuild, fault-production-effect]
     if: ${{ !cancelled() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -96,7 +108,7 @@ jobs:
           gh api --paginate "repos/$REPO/actions/runs/$RUN_ID/attempts/$RUN_ATTEMPT/jobs" \
             --jq '.jobs[]' > jobs.json
           status=0
-          for expected in "fault-no-profile / lane=debug profile" "fault-rebuild / lane=rebuild"; do
+          for expected in "fault-no-profile / lane=debug profile" "fault-rebuild / lane=rebuild" "fault-production-effect / lane=clippy"; do
             job=${expected%%=*}
             step=${expected#*=}
             failed=$(jq -r --arg job "$job" \

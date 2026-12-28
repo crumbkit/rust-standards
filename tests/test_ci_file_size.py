@@ -4,7 +4,8 @@ crumbkit/standards' file-size.yml downloads bin/file-size from the commit
 that standards/repo-standards.toml names, so the job pins file-size.yml at
 that same commit, and the index lists REPO-12. The job runs on each pull
 request and in each run on main, and its condition also admits merge-queue
-runs, as file-size.yml's header shows its callers.
+runs, as file-size.yml's header shows its callers. The `standards` job,
+whose check the ruleset requires, and the `compliance` job both need it.
 """
 
 import tomllib
@@ -20,7 +21,8 @@ INDEX = ROOT / "standards" / "repo-standards.toml"
 def test_the_file_size_job_runs_on_pull_requests_and_main_at_the_index_commit() -> None:
     index = tomllib.loads(INDEX.read_text())
     assert "REPO-12" in index["rules"], "the index lists REPO-12"
-    job = yaml.safe_load(WORKFLOW.read_text())["jobs"]["file-size"]
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    job = jobs["file-size"]
     assert job["if"] == (
         "github.event_name == 'pull_request'"
         " || github.event_name == 'merge_group'"
@@ -30,3 +32,9 @@ def test_the_file_size_job_runs_on_pull_requests_and_main_at_the_index_commit() 
     assert job["uses"] == (
         f"crumbkit/standards/.github/workflows/file-size.yml@{index['commit']}"
     )
+
+
+def test_the_required_standards_job_and_compliance_need_the_file_size_job() -> None:
+    jobs = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    assert "file-size" in jobs["standards"]["needs"]
+    assert "file-size" in jobs["compliance"]["needs"]

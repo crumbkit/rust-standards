@@ -10,7 +10,9 @@
 # bin/pins as crumbkit/python-standards requires. `compliance` uploads
 # trew's report of standards.toml from every run on main that is not a
 # pull request, and `file-size` checks REPO-12 on each pull request and in
-# each run on main.
+# each run on main. `standards` judges each pull request with the results
+# of the same jobs as `compliance`, so a failed `file-size` job blocks the
+# merge.
 name: self-test
 
 on:
@@ -211,16 +213,24 @@ jobs:
 
   # trew's judgement of standards.toml, whose rule REPO-1 holds each
   # AGENTS.md to at most 200 words (repo-standards.toml). The reusable
-  # workflow runs `trew validate` and `trew report --gate`, which fails when
-  # a rule is failing or not_readable, and uploads nothing. It runs on each
-  # pull request, and the ruleset requires its check, `standards /
-  # compliance`.
+  # workflow runs `trew validate`, `trew results from-jobs` and `trew
+  # report --gate`, which fails when a rule is failing or not_readable, and
+  # uploads nothing. It runs on each pull request, and the ruleset requires
+  # its check, `standards / compliance`. It calls the same commit as
+  # `compliance`, after the same jobs, whatever their results unless the
+  # run was cancelled, and passes GitHub's `needs` to trew, so a failed,
+  # cancelled or skipped `file-size` job fails REPO-12 or leaves it
+  # not_readable, and the check fails.
   standards:
-    if: github.event_name == 'pull_request'
+    needs: [application, library, rule-groups, pins, python, file-size]
+    if: >-
+      !cancelled()
+      && github.event_name == 'pull_request'
     permissions:
       contents: read # The reusable workflow's actions/checkout reads the repository.
     uses: crumbkit/trew/.github/workflows/compliance.yml@16e6aa0a8a2824a3da36bc54a9dad624fff3eac2 # v0.9.0
     with:
+      needs: ${{ toJSON(needs) }}
       gate: true
 
   # REPO-12: crumbkit/standards' file-size.yml fails a pull request or a
@@ -231,7 +241,10 @@ jobs:
   # with its base, and a run on main, the daily schedule and a run started
   # by hand included, compares the newest commit with its first parent.
   # Its `[[job]]` in standards.toml gives REPO-12 its result, so it is in
-  # the `needs` of `compliance`, and it is not a case of the suite `gates`.
+  # the `needs` of `standards` and `compliance`, and it is not a case of the
+  # suite `gates`. The ruleset does not require its check, `file-size /
+  # file-size`, but a failed `file-size` job fails `standards / compliance`,
+  # which the ruleset requires.
   # tests/test_ci_file_size.py checks the condition and the pin.
   file-size:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group' || github.ref == 'refs/heads/main'

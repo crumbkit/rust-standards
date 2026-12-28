@@ -32,20 +32,23 @@ index = "standards/python-standards.toml"
 # The jobs of .github/workflows/self-test.yml that test this repository, as one
 # result, which the report counts in the concern group Tests, whose title
 # the python-standards index gives. A job that joins them gets a case here,
-# a `[[job]]` below and a place in the `needs` of the `compliance` job, and
-# it runs on the daily schedule too, because that run uploads a report.
+# a `[[job]]` below and a place in the `needs` of the `standards` and
+# `compliance` jobs. It runs on every pull request, where `standards`
+# reads its result, and a skipped job that judges a rule, as `python`
+# does, fails `standards`. It runs on the daily schedule too, because
+# that run uploads a report.
 [[suite]]
 name = "gates"
 groups = ["testing"]
 cases = ["application", "library", "rule-groups", "pins", "python"]
 
-# CI's `compliance` job passes GitHub's `needs` to trew, which gives each
-# rule and case that an entry judges that job's result. Each job but
-# `file-size` judges its case of the suite `gates`. The `python` job's
-# lock, lint, format, types and tests steps also check python-standards'
-# PY-2 to PY-6 (python-standards.toml); the `pins` job runs tests/pins.sh
-# for PY-6 too, and its own case carries that result. trew judges PY-1, a
-# version pin, itself.
+# CI's `standards` and `compliance` jobs pass GitHub's `needs` to trew,
+# which gives each rule and case that an entry judges that job's result.
+# Each job but `file-size` judges its case of the suite `gates`. The
+# `python` job's lock, lint, format, types and tests steps also check
+# python-standards' PY-2 to PY-6 (python-standards.toml); the `pins` job
+# runs tests/pins.sh for PY-6 too, and its own case carries that result.
+# trew judges PY-1, a version pin, itself.
 [[job]]
 name = "application"
 judges = ["gates/application"]
@@ -75,7 +78,9 @@ judges = [
 
 # The `file-size` job gives REPO-12 its result. It runs on each pull
 # request and in each run on main, the daily schedule included, where it
-# compares the newest commit with its first parent.
+# compares the newest commit with its first parent. On a pull request a
+# failed, cancelled or skipped `file-size` job fails `standards /
+# compliance`.
 [[job]]
 name = "file-size"
 judges = ["repo-standards/REPO-12"]

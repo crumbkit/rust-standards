@@ -1,11 +1,13 @@
-"""The `compliance` job of self-test.yml gives trew each job's result.
+"""The `standards` and `compliance` jobs of self-test.yml give trew each
+job's result.
 
-The job passes GitHub's `needs` to trew's compliance.yml, whose `trew
+Both jobs pass GitHub's `needs` to trew's compliance.yml, whose `trew
 results from-jobs` gives each rule and suite case that a `[[job]]` of
 standards.toml judges that job's result. The case `gates/<job>` of the
 suite `gates` is the job's own result, and the python-standards rules that
 the `python` job's steps check take that job's result too. The `file-size`
-job gives REPO-12 of repo-standards its result.
+job gives REPO-12 of repo-standards its result, so on a pull request a
+failed, cancelled or skipped `file-size` job fails `standards / compliance`.
 """
 
 import tomllib
@@ -81,6 +83,20 @@ def test_compliance_passes_the_jobs_results_from_every_run_on_main() -> None:
     )
     # GitHub's expression, which the test names as plain text.
     assert compliance["with"] == {"needs": "$" + "{{ toJSON(needs) }}"}
+
+
+def test_standards_gates_each_pull_request_on_the_same_jobs_results() -> None:
+    """The ruleset requires `standards / compliance`, so the `standards`
+    job waits for the jobs that `compliance` waits for, runs whatever their
+    results unless the run is cancelled, and passes them to trew's gate."""
+    jobs = workflow_jobs()
+    standards = jobs["standards"]
+    assert standards["needs"] == [*GATES, FILE_SIZE]
+    condition = " ".join(standards["if"].split())
+    assert condition == "!cancelled() && github.event_name == 'pull_request'"
+    assert standards["uses"] == jobs["compliance"]["uses"]
+    # GitHub's expression, which the test names as plain text.
+    assert standards["with"] == {"needs": "$" + "{{ toJSON(needs) }}", "gate": True}
 
 
 def test_no_job_or_script_of_its_own_writes_a_results_file() -> None:

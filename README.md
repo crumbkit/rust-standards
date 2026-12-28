@@ -54,7 +54,7 @@ tests/
 ├── drift/good/                a project that passes every step of bin/drift, which tests/drift.sh changes for each case
 ├── drift.sh                   tests bin/drift
 ├── test_drift_python.py       checks that bin/drift parses as Python 3.12, which the lane runs it with
-├── test_ci_compliance.py      checks standards.toml's [[job]] entries and the needs of self-test.yml's compliance job
+├── test_ci_compliance.py      checks standards.toml's [[job]] entries and the needs of self-test.yml's standards and compliance jobs
 ├── test_python_files.py       checks that pyproject.toml names every Python script
 ├── test_fixture.py            checks that the fixture holds every baseline lint and clippy.toml entry
 └── pins.expected              the pins this repository's pins.toml names

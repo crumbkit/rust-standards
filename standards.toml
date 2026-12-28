@@ -11,9 +11,10 @@ repository = "crumbkit/rust-standards"
 set = "crumbkit/standards"
 
 # crumbkit/standards' repo-standards, whose REPO-1 holds each AGENTS.md to
-# at most 200 words and whose REPO-12 fails a pull request that grows a
-# source file past 400 lines. standards/repo-standards.toml is its index, which
-# trew's scripts/write-index writes from crumbkit/standards' commit.
+# at most 200 words and whose REPO-12 fails a pull request or a commit on
+# main that grows a source file past 400 lines. Its index is
+# standards/repo-standards.toml, which trew's scripts/write-index writes
+# from crumbkit/standards' commit.
 [[adopt]]
 file = "repo-standards.toml"
 index = "standards/repo-standards.toml"
@@ -39,12 +40,12 @@ groups = ["testing"]
 cases = ["application", "library", "rule-groups", "pins", "python"]
 
 # CI's `compliance` job passes GitHub's `needs` to trew, which gives each
-# rule and case that an entry judges that job's result. Each job judges its
-# case of the suite `gates`. The `python` job's lock, lint, format, types
-# and tests steps also check python-standards' PY-2 to PY-6
-# (python-standards.toml); the `pins` job runs tests/pins.sh for PY-6 too,
-# and its own case carries that result. trew judges PY-1, a version pin,
-# itself.
+# rule and case that an entry judges that job's result. Each job but
+# `file-size` judges its case of the suite `gates`. The `python` job's
+# lock, lint, format, types and tests steps also check python-standards'
+# PY-2 to PY-6 (python-standards.toml); the `pins` job runs tests/pins.sh
+# for PY-6 too, and its own case carries that result. trew judges PY-1, a
+# version pin, itself.
 [[job]]
 name = "application"
 judges = ["gates/application"]
@@ -71,3 +72,10 @@ judges = [
   "python-standards/PY-6",
   "gates/python",
 ]
+
+# The `file-size` job gives REPO-12 its result. It runs on each pull
+# request and in each run on main, the daily schedule included, where it
+# compares the newest commit with its first parent.
+[[job]]
+name = "file-size"
+judges = ["repo-standards/REPO-12"]

@@ -4,7 +4,8 @@ The job passes GitHub's `needs` to trew's compliance.yml, whose `trew
 results from-jobs` gives each rule and suite case that a `[[job]]` of
 standards.toml judges that job's result. The case `gates/<job>` of the
 suite `gates` is the job's own result, and the python-standards rules that
-the `python` job's steps check take that job's result too.
+the `python` job's steps check take that job's result too. The `file-size`
+job gives REPO-12 of repo-standards its result.
 """
 
 import tomllib
@@ -24,6 +25,9 @@ GATES = ["application", "library", "rule-groups", "pins", "python"]
 # The python-standards rules that the `python` job's lock, lint, format,
 # types and tests steps check. trew judges PY-1, a version pin, itself.
 PYTHON_RULES = [f"python-standards/PY-{n}" for n in range(2, 7)]
+# The job that checks REPO-12 on pull requests and in each run on main. It
+# is not a case of the suite `gates`, and its entry comes after theirs.
+FILE_SIZE = "file-size"
 
 
 def standards() -> dict[str, Any]:
@@ -46,8 +50,9 @@ def test_each_job_judges_its_case_and_the_python_job_its_rules() -> None:
         "rule-groups": ["gates/rule-groups"],
         "pins": ["gates/pins"],
         "python": [*PYTHON_RULES, "gates/python"],
+        FILE_SIZE: ["repo-standards/REPO-12"],
     }
-    assert list(judges()) == GATES
+    assert list(judges()) == [*GATES, FILE_SIZE]
     suites = {suite["name"]: suite["cases"] for suite in standards()["suite"]}
     assert suites["gates"] == GATES
 
@@ -66,7 +71,7 @@ def test_every_rule_of_the_tests_group_is_judged_by_a_job() -> None:
 
 def test_compliance_passes_the_jobs_results_from_every_run_on_main() -> None:
     compliance = workflow_jobs()["compliance"]
-    assert compliance["needs"] == GATES
+    assert compliance["needs"] == [*GATES, FILE_SIZE]
     condition = " ".join(compliance["if"].split())
     assert condition == (
         "!cancelled()"

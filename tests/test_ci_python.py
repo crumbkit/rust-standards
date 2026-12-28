@@ -14,9 +14,9 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW = ROOT / ".github" / "workflows" / "self-test.yml"
 
-# A run step that contains one of these runs the repository's Python. The
-# results job passes the python job's result as the word `python=<result>`,
-# which runs no Python, so a bare "python" is not a marker.
+# A run step that contains one of these runs the repository's Python. A
+# word such as `python=<result>` runs no Python, so a bare "python" is not
+# a marker.
 RUNS_PYTHON = ("python3", "python ", "python -", "bin/pins", "tests/pins.sh", "uv ")
 
 
@@ -75,9 +75,9 @@ jobs:
   shell:
     steps:
       - run: sh .standards/bin/rule-groups .
-  results:
+  words:
     steps:
-      - run: sh scripts/compliance-results.sh "pins=$PINS" "python=$PYTHON"
+      - run: echo "pins=$PINS" "python=$PYTHON"
   interpreter:
     steps:
       - run: python3 -c 'print(1)'

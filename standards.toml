@@ -6,7 +6,7 @@
 # for itself.
 # https://github.com/crumbkit/trew/blob/v0.9.0/docs/standards-toml.md
 # describes this file and the index.
-schema = "trew/standards/v1"
+schema = "trew/standards/v3"
 repository = "crumbkit/rust-standards"
 set = "crumbkit/standards"
 
@@ -30,12 +30,44 @@ index = "standards/python-standards.toml"
 
 # The jobs of .github/workflows/self-test.yml that test this repository, as one
 # result, which the report counts in the concern group Tests, whose title
-# the python-standards index gives. CI's `results` job gives each case its
-# job's result through scripts/compliance-results.sh. A job that joins them
-# gets a case here, a name in the script's `jobs` and a place in the
-# `results` job's `needs`, and it runs on the daily schedule too, because
-# that run uploads a report.
+# the python-standards index gives. A job that joins them gets a case here,
+# a `[[job]]` below and a place in the `needs` of the `compliance` job, and
+# it runs on the daily schedule too, because that run uploads a report.
 [[suite]]
 name = "gates"
 groups = ["testing"]
 cases = ["application", "library", "rule-groups", "pins", "python"]
+
+# CI's `compliance` job passes GitHub's `needs` to trew, which gives each
+# rule and case that an entry judges that job's result. Each job judges its
+# case of the suite `gates`. The `python` job's lock, lint, format, types
+# and tests steps also check python-standards' PY-2 to PY-6
+# (python-standards.toml); the `pins` job runs tests/pins.sh for PY-6 too,
+# and its own case carries that result. trew judges PY-1, a version pin,
+# itself.
+[[job]]
+name = "application"
+judges = ["gates/application"]
+
+[[job]]
+name = "library"
+judges = ["gates/library"]
+
+[[job]]
+name = "rule-groups"
+judges = ["gates/rule-groups"]
+
+[[job]]
+name = "pins"
+judges = ["gates/pins"]
+
+[[job]]
+name = "python"
+judges = [
+  "python-standards/PY-2",
+  "python-standards/PY-3",
+  "python-standards/PY-4",
+  "python-standards/PY-5",
+  "python-standards/PY-6",
+  "gates/python",
+]

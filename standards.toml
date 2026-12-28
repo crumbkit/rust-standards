@@ -33,8 +33,10 @@ index = "standards/python-standards.toml"
 # result, which the report counts in the concern group Tests, whose title
 # the python-standards index gives. A job that joins them gets a case here,
 # a `[[job]]` below and a place in the `needs` of the `standards` and
-# `compliance` jobs, and it runs on the daily schedule too, because that
-# run uploads a report.
+# `compliance` jobs. It runs on every pull request, where `standards`
+# reads its result, and a skipped job that judges a rule, as `python`
+# does, fails `standards`. It runs on the daily schedule too, because
+# that run uploads a report.
 [[suite]]
 name = "gates"
 groups = ["testing"]

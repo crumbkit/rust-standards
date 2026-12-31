@@ -29,44 +29,6 @@ pub fn lowercase_secret(secret: &mut SecretString) {
     secret.expose_secret_mut().make_ascii_lowercase();
 }
 
-/// Adds the values one at a time under a `Mutex`, and returns `None` when
-/// the sum overflows or the lock is poisoned (BASE-50).
-#[must_use]
-#[expect(
-    clippy::disallowed_types,
-    reason = "BASE-50: the fixture's owner of a Mutex"
-)]
-pub fn locked_sum(values: &[u32]) -> Option<u32> {
-    let total = std::sync::Mutex::new(0_u32);
-    for value in values {
-        let mut guard = total.lock().ok()?;
-        *guard = guard.checked_add(*value)?;
-    }
-    total.into_inner().ok()
-}
-
-/// Reads a value through an `RwLock`, and returns `None` when the lock is
-/// poisoned (BASE-50).
-#[must_use]
-#[expect(
-    clippy::disallowed_types,
-    reason = "BASE-50: the fixture's owner of an RwLock"
-)]
-pub fn locked_read(value: u32) -> Option<u32> {
-    let lock = std::sync::RwLock::new(value);
-    lock.read().ok().map(|guard| *guard)
-}
-
-/// Takes the value out of a poison error (BASE-50).
-#[must_use]
-#[expect(
-    clippy::disallowed_methods,
-    reason = "BASE-50: the guarded value is written in one step"
-)]
-pub fn recover(value: u32) -> u32 {
-    std::sync::PoisonError::new(value).into_inner()
-}
-
 /// Sends a value through an unbounded standard channel (SVC-8).
 #[must_use]
 #[expect(

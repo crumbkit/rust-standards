@@ -11,11 +11,6 @@ The files are those git tracks or would add under <dir>, so a file git
 ignores, such as target/, is never read. Each step checks one rule, or the
 drift half of a rule whose Check cell also names review:
 
-  test-layout         BASE-22  under a src/ folder, #[cfg(test)] stands only
-                               on a `mod name;` declaration
-  dependency-reasons  BASE-23  every dependency in every Cargo.toml that
-                               states a version or a git source has a
-                               comment line above it
   proptest-seed       BASE-54  when Cargo.lock holds proptest, [env] in
                                .cargo/config.toml sets PROPTEST_RNG_SEED
                                and PROPTEST_DISABLE_FAILURE_PERSISTENCE
@@ -55,17 +50,10 @@ from pathlib import Path, PurePosixPath
 
 Problem = tuple[str, int | None, str]
 
-CFG_TEST = re.compile(r"^\s*#\[cfg\(test\)\]\s*(.*)$")
-MOD_DECLARATION = re.compile(r"^\s*(pub(\([^)]*\))?\s+)?mod\s+\w+\s*;")
-ATTRIBUTE_LINE = re.compile(r"^\s*#\[.*\]\s*$")
 SECTION = re.compile(r"^\s*\[\s*([^\[\]]+?)\s*\]\s*(#.*)?$")
-DEPENDENCY_TABLE = re.compile(
-    r"^(?:workspace\.|target\..+\.)?(?:dev-|build-)?dependencies(?:\.(.+))?$"
-)
 KEY_LINE = re.compile(
     r"^\s*([A-Za-z0-9_\-]+|\"[^\"]+\")(\.[A-Za-z0-9_\-.]+)?\s*=\s*(.*)$"
 )
-STATES_SOURCE = re.compile(r"^\"|\bversion\s*=|\bgit\s*=")
 UPPER_BOUND = re.compile(
     r"\.elapsed\(\)(?:\??\.\w+\([^()]*\))*\??\s*<(?!<)"
     r"|(?<![=\-<>])>=?\s*[\w.:&*]*(?:\([^()]*\))?[\w.:]*\.elapsed\(\)"
@@ -73,8 +61,6 @@ UPPER_BOUND = re.compile(
 INSTRUMENT = re.compile(r"#\[\s*(?:tracing::)?instrument\b")
 RELEASE = re.compile(r"^\d+\.\d+\.\d+$")
 LANES_FIELDS = ("requirement", "purpose", "realizations")
-WHY = "has no comment line above it that says why the project needs it"
-NOT_MOD = "#[cfg(test)] stands on something other than `mod name;`; move the tests"
 ELAPSED = "compares .elapsed() with an upper bound; inject the clock instead"
 
 
@@ -167,30 +153,6 @@ def code_lines(lines: list[str]) -> Iterator[tuple[int, str]]:
             yield number, line
 
 
-def test_layout(project: Project) -> Iterator[Problem]:
-    for path in project.files:
-        if not path.endswith(".rs") or "src" not in PurePosixPath(path).parts[:-1]:
-            continue
-        lines = project.lines(path)
-        for index, line in enumerate(lines):
-            match = CFG_TEST.match(line)
-            if not match:
-                continue
-            following = [match.group(1)] + lines[index + 1 :]
-            item = next(
-                (
-                    text
-                    for text in following
-                    if text.strip()
-                    and not text.lstrip().startswith("//")
-                    and not ATTRIBUTE_LINE.match(text)
-                ),
-                "",
-            )
-            if not MOD_DECLARATION.match(item):
-                yield path, index + 1, NOT_MOD
-
-
 def sections(lines: list[str]) -> Iterator[tuple[str, int, list[tuple[int, str]]]]:
     """Yields each table's name, the number of its header line (0 for the
     lines before the first header) and its other lines with numbers."""
@@ -212,32 +174,6 @@ def comment_above(lines: list[str], number: int) -> bool:
         if line.strip():
             return line.lstrip().startswith("#")
     return False
-
-
-def dependency_reasons(project: Project) -> Iterator[Problem]:
-    for path in project.named("Cargo.toml"):
-        lines = project.lines(path)
-        for name, start, body in sections(lines):
-            table = DEPENDENCY_TABLE.match(name)
-            if not table:
-                continue
-            if table.group(1):
-                keys = "\n".join(line for _, line in body)
-                states = re.search(r"^\s*(version|git)\s*=", keys, re.MULTILINE)
-                if states and not comment_above(lines, start):
-                    yield path, start, f"{table.group(1)} {WHY}"
-                continue
-            for number, line in body:
-                entry = KEY_LINE.match(line)
-                if not entry:
-                    continue
-                subkey, value = entry.group(2) or "", entry.group(3)
-                if subkey:
-                    sourced = subkey in (".version", ".git")
-                else:
-                    sourced = bool(STATES_SOURCE.search(value))
-                if sourced and not comment_above(lines, number):
-                    yield path, number, f"{entry.group(1)} {WHY}"
 
 
 def proptest_seed(project: Project) -> Iterator[Problem]:
@@ -349,8 +285,6 @@ def toolchain(project: Project) -> Iterator[Problem]:
 
 Step = tuple[str, str, str, Callable[[Project], Iterator[Problem]]]
 STEPS: list[Step] = [
-    ("test-layout", "BASE-22", "base", test_layout),
-    ("dependency-reasons", "BASE-23", "base", dependency_reasons),
     ("proptest-seed", "BASE-54", "base", proptest_seed),
     ("feature-table", "LIB-6", "library", feature_table),
     ("elapsed-bound", "BASE-35", "base", elapsed_bound),

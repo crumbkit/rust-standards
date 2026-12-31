@@ -62,9 +62,95 @@ check() {
 good_project_passes() {
   fresh
   run
-  exits 0 && [ "$(grep -c '^ok ' "$out")" -eq 8 ] && never_prints FAIL
+  exits 0 && [ "$(grep -c '^ok ' "$out")" -eq 10 ] && never_prints FAIL
 }
-check "a project that follows every drift rule passes all eight steps" good_project_passes
+check "a project that follows every drift rule passes all ten steps" good_project_passes
+
+inline_test_module_passes() {
+  fresh
+  write src/lib.rs <<'EOF'
+//! A library.
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn works() {}
+}
+EOF
+  run
+  exits 0 && prints "ok   test-layout"
+}
+check "an inline mod tests block under #[cfg(test)] passes test-layout" inline_test_module_passes
+
+test_only_function_fails() {
+  fresh
+  write src/lib.rs <<'EOF'
+#[cfg(test)]
+fn helper() {}
+EOF
+  run
+  exits 1 && prints "src/lib.rs:1:" && prints "FAIL test-layout"
+}
+check "a #[cfg(test)] function under src fails test-layout" test_only_function_fails
+
+module_declarations_pass() {
+  fresh
+  write src/lib.rs <<'EOF'
+#[cfg(test)] mod tests;
+
+#[cfg(test)]
+// The helpers of the tests.
+#[path = "helpers.rs"]
+pub(crate) mod helpers;
+EOF
+  run
+  exits 0 && prints "ok   test-layout"
+}
+check "#[cfg(test)] on a module declaration passes test-layout, with attributes and comments between" module_declarations_pass
+
+dependency_without_reason_fails() {
+  fresh
+  write Cargo.toml <<'EOF'
+[package]
+name = "drift-good"
+edition = "2024"
+
+[dependencies]
+# Logs each request.
+tracing = "0.1"
+serde = "1"
+remote = { git = "https://example.invalid/owner/repo" }
+shared.workspace = true
+local = { path = "local" }
+
+[target.'cfg(unix)'.dev-dependencies.nix]
+version = "0.30"
+
+[profile.release]
+overflow-checks = true
+EOF
+  run
+  exits 1 && prints "FAIL dependency-reasons BASE-23" && prints "Cargo.toml:8:" \
+    && prints "Cargo.toml:9:" && prints "Cargo.toml:13:" \
+    && never_prints "Cargo.toml:7:" && never_prints "Cargo.toml:10:" \
+    && never_prints "Cargo.toml:11:"
+}
+check "a dependency with a version or git source and no comment above it fails dependency-reasons" dependency_without_reason_fails
+
+nested_manifest_is_read() {
+  fresh
+  write crates/inner/Cargo.toml <<'EOF'
+[package]
+name = "inner"
+edition = "2024"
+
+[build-dependencies]
+cc = "1"
+EOF
+  run
+  exits 1 && prints "crates/inner/Cargo.toml:6:"
+}
+check "dependency-reasons reads every Cargo.toml in the project" nested_manifest_is_read
 
 proptest_without_seed_fails() {
   fresh
@@ -321,24 +407,21 @@ check "a toolchain channel that names no exact release fails toolchain" toolchai
 
 exception_skips_paths() {
   fresh
-  write tests/extra/timing.rs <<'EOF'
-#[test]
-fn is_quick() {
-    let start = std::time::Instant::now();
-    assert!(start.elapsed() < std::time::Duration::from_millis(50));
-}
+  write src/extra/lib.rs <<'EOF'
+#[cfg(test)]
+fn helper() {}
 EOF
   cat >>"$project/rust-standards.toml" <<'EOF'
 
 [[exception]]
-rule = "BASE-35"
-paths = ["tests/extra/"]
+rule = "BASE-22"
+paths = ["src/extra/"]
 owner = "the owner"
 reason = "a made-up reason"
 correction = "a made-up correction"
 EOF
   run
-  exits 0 && prints "ok   elapsed-bound"
+  exits 0 && prints "ok   test-layout"
 }
 check "an exception in the map skips the paths it lists for its rule" exception_skips_paths
 

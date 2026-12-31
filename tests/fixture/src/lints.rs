@@ -29,6 +29,16 @@ pub fn lowercase_secret(secret: &mut SecretString) {
     secret.expose_secret_mut().make_ascii_lowercase();
 }
 
+/// Takes the value out of a poison error (BASE-50).
+#[must_use]
+#[expect(
+    clippy::disallowed_methods,
+    reason = "BASE-50: the guarded value is written in one step"
+)]
+pub fn recover(value: u32) -> u32 {
+    std::sync::PoisonError::new(value).into_inner()
+}
+
 /// Sends a value through an unbounded standard channel (SVC-8).
 #[must_use]
 #[expect(

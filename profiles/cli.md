@@ -29,7 +29,7 @@ standard does not cover.
 
 | ID | Group | Rule | Check |
 | --- | --- | --- | --- |
-| CLI-1 | `effects` | Results go to standard output and diagnostics to standard error. | review |
+| CLI-1 | `effects` | Results go to standard output and diagnostics to standard error, through the CLI's output layer (such as crumbkit's `Output`), so stray prints never corrupt `--json` output. | `print_stdout`, `print_stderr` ([baseline/lints/cli.toml](../baseline/lints/cli.toml)), [baseline/clippy/cli.toml](../baseline/clippy/cli.toml) |
 
 ## tool
 
@@ -49,7 +49,7 @@ standard does not cover.
 | CLI-7 | `interface` | Withdrawn. crumbkit's standard holds this rule as KIT-8 of its `crumbkit` profile and KIT-USE-1 and KIT-USE-2 of its `crumbkit-usage` profile from crumbkit 0.6.16, and CLI-16 adopts them. | none |
 | CLI-8 | `interface` | When standard output closes, such as under `head`, the program stops without a panic or an error message. Ctrl-C stops the program, removes any file it was partway through writing, and exits with code 130. | a test for each case |
 | CLI-11 | `interface` | Withdrawn. Requiring a pseudo-terminal versus pipe byte-equality test for every command example added heavy test scaffolding. | none |
-| CLI-12 | `interface` | Withdrawn. Requiring automated `check_effects` and non-TTY tests for every prompt added boilerplate; keep non-interactive flags where prompts exist. | none |
+| CLI-12 | `interface` | Every interactive prompt has a non-interactive flag such as `--yes`. Without a terminal on standard input, or with `--no-input`, a prompting command fails cleanly with a message naming the flag instead of hanging. | a test that runs each prompting command without a terminal |
 | CLI-13 | `errors` | Each exit code other than 0 is declared in the program's `Tool`, through its `Failures` record, with the failures that produce it, so `help exit-codes` documents it. | `check_exit_codes`, which crumbkit's KIT-6 also requires |
 | CLI-14 | `interface` | The program prints no colour when `NO_COLOR` is set to a non-empty value. | a test that runs a command that prints colour at a pseudo-terminal with `NO_COLOR=1` and finds no escape codes |
 | CLI-15 | `interface` | Withdrawn. Embedding shell completions, agent skills, and install/check subcommands with temp-HOME test suites is optional rather than mandatory for every CLI binary. | none |

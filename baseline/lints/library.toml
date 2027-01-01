@@ -7,7 +7,9 @@ missing_docs = "deny" # LIB-2
 broken_intra_doc_links = "deny" # LIB-2
 
 [workspace.lints.clippy]
-missing_errors_doc = "deny" # LIB-2
+print_stdout = "deny"        # LIB-1
+print_stderr = "deny"        # LIB-1
+missing_errors_doc = "deny"  # LIB-2
 missing_panics_doc = "deny" # LIB-2
 must_use_candidate = "deny" # LIB-3
 exhaustive_structs = "deny" # LIB-9

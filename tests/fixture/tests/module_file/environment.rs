@@ -1,6 +1,6 @@
-#![allow(clippy::disallowed_methods, reason = "BASE-5: test code")]
+#![allow(clippy::disallowed_methods, reason = "BASE-2: test code")]
 
 #[test]
-fn reads_the_working_directory_in_a_test() {
-    assert!(std::env::current_dir().is_ok());
+fn reads_an_env_var_in_a_submodule_test() {
+    let _ = std::env::var_os("PATH");
 }

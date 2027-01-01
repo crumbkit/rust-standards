@@ -1,11 +1,13 @@
-# The clippy.toml entries that the library profile adds (LIB-8). They catch
-# `thread_local!` and each `std::sync::atomic` type wherever it appears,
-# global or not. They do not catch a `LazyLock` or `OnceLock`, including one
-# set at run time; a `tokio` or `parking_lot` lock; or a `std::sync` lock in
-# a module that suppresses BASE-50's entry. Those cases fire no lint, so a
-# reviewer finds them by reading the code. A `static mut` needs `unsafe`
-# code, which BASE-3 forbids. Clippy reports `thread_local!` at the crate root, so its
-# `#[expect]` goes in a crate root that holds nothing else.
+# The clippy.toml entries that the library profile adds (LIB-1, LIB-8).
+# Libraries read no environment variables and keep no global state.
+
+disallowed-methods = [
+    # LIB-1
+    { path = "std::env::var", reason = "a library takes values from its caller instead of reading the environment" },
+    { path = "std::env::var_os", reason = "a library takes values from its caller instead of reading the environment" },
+    { path = "std::env::vars", reason = "a library takes values from its caller instead of reading the environment" },
+    { path = "std::env::vars_os", reason = "a library takes values from its caller instead of reading the environment" },
+]
 
 disallowed-types = [
     { path = "std::sync::atomic::AtomicBool", reason = "a library keeps no global state" },

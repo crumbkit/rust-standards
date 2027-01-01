@@ -12,7 +12,7 @@ ignores, such as target/, is never read. Each step checks one rule, or the
 drift half of a rule whose Check cell also names review:
 
   test-layout         BASE-22  under a src/ folder, #[cfg(test)] stands only
-                               on a `mod name;` declaration
+                               on a `mod name;` or `mod name { ... }` item
   dependency-reasons  BASE-23  every dependency in every Cargo.toml that
                                states a version or a git source has a
                                comment line above it
@@ -56,7 +56,7 @@ from pathlib import Path, PurePosixPath
 Problem = tuple[str, int | None, str]
 
 CFG_TEST = re.compile(r"^\s*#\[cfg\(test\)\]\s*(.*)$")
-MOD_DECLARATION = re.compile(r"^\s*(pub(\([^)]*\))?\s+)?mod\s+\w+\s*;")
+MOD_DECLARATION = re.compile(r"^\s*(pub(\([^)]*\))?\s+)?mod\s+\w+\s*[;{]")
 ATTRIBUTE_LINE = re.compile(r"^\s*#\[.*\]\s*$")
 SECTION = re.compile(r"^\s*\[\s*([^\[\]]+?)\s*\]\s*(#.*)?$")
 DEPENDENCY_TABLE = re.compile(
@@ -74,7 +74,7 @@ INSTRUMENT = re.compile(r"#\[\s*(?:tracing::)?instrument\b")
 RELEASE = re.compile(r"^\d+\.\d+\.\d+$")
 LANES_FIELDS = ("requirement", "purpose", "realizations")
 WHY = "has no comment line above it that says why the project needs it"
-NOT_MOD = "#[cfg(test)] stands on something other than `mod name;`; move the tests"
+NOT_MOD = "#[cfg(test)] stands on something other than a `mod` item; move it into a test module"
 ELAPSED = "compares .elapsed() with an upper bound; inject the clock instead"
 
 

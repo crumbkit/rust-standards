@@ -1,0 +1,5 @@
+# The lints that the cli profile adds to lints/base.toml (CLI-1).
+
+[workspace.lints.clippy]
+print_stdout = "deny" # CLI-1
+print_stderr = "deny" # CLI-1

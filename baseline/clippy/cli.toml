@@ -1,0 +1,9 @@
+# The clippy.toml entries that the cli profile adds (CLI-1).
+# Prevents stray prints from corrupting structured (--json) stdout.
+
+disallowed-macros = [
+    { path = "std::println", reason = "write through the CLI output layer so --json output is not corrupted" },
+    { path = "std::eprintln", reason = "write diagnostics through the CLI output layer" },
+    { path = "std::print", reason = "write through the CLI output layer so --json output is not corrupted" },
+    { path = "std::eprint", reason = "write diagnostics through the CLI output layer" },
+]

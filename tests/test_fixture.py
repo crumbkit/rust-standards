@@ -14,8 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixture"
-CLIPPY_FILES = ["base.toml", "service.toml", "library.toml"]
-LINT_FILES = ["base.toml", "library.toml"]
+CLIPPY_FILES = ["base.toml", "cli.toml", "service.toml", "library.toml"]
+LINT_FILES = ["base.toml", "cli.toml", "library.toml"]
 
 
 def load(path: Path) -> dict:
